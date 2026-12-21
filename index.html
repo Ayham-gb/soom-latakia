@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>سُوم — مقارنة أسعار الحي</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f6f8f7;
+      --card: #ffffff;
+      --ink: #12211d;
+      --muted: #5c6f68;
+      --primary: #0f6b56;
+      --primary-soft: #e6f4f0;
+      --accent: #d97706;
+      --danger: #b91c1c;
+      --border: #e1e8e5;
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Cairo", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      padding-bottom: 84px;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(255,255,255,0.95);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+    }
+    .header-top {
+      max-width: 820px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: var(--primary);
+    }
+    .brand span {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .location-selectors {
+      display: flex;
+      gap: 6px;
+    }
+    select, input, button {
+      font-family: inherit;
+    }
+    select, input {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--ink);
+      border-radius: 12px;
+      padding: 9px 12px;
+      font-size: 0.92rem;
+    }
+    main {
+      max-width: 820px;
+      margin: 14px auto 0;
+      padding: 0 14px;
+    }
+    .search-box {
+      position: relative;
+      margin-bottom: 14px;
+    }
+    .search-box input {
+      width: 100%;
+      padding: 13px 16px;
+      font-size: 1rem;
+      border-radius: 14px;
+      border: 1.5px solid var(--border);
+      box-shadow: 0 2px 8px rgba(15,107,86,0.04);
+    }
+    .search-box input:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+    .section-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 16px 0 8px;
+      font-weight: 700;
+      font-size: 1rem;
+    }
+    .deals-strip {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+    }
+    .deal-chip {
+      min-width: 210px;
+      background: var(--card);
+      border: 1px solid #f3d5a5;
+      border-radius: 14px;
+      padding: 10px 12px;
+      flex-shrink: 0;
+    }
+    .deal-badge {
+      display: inline-block;
+      background: #fef3c7;
+      color: #92400e;
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 99px;
+      margin-bottom: 4px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .product-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .product-head h2 {
+      margin: 0;
+      font-size: 1.08rem;
+    }
+    .unit-tag {
+      font-size: 0.8rem;
+      color: var(--muted);
+      background: var(--bg);
+      padding: 3px 9px;
+      border-radius: 99px;
+    }
+    .offer-row {
+      border-top: 1px dashed var(--border);
+      padding-top: 10px;
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .offer-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .price {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--primary);
+    }
+    .best-pill {
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 99px;
+      margin-right: 6px;
+    }
+    .meta {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--ink);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .btn-wa {
+      background: #16a34a;
+      color: #fff;
+      border-color: #16a34a;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+    .notice {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.83rem;
+      margin: 18px 0;
+    }
+    .merchant-group {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 12px;
+      background: #fafcfb;
+    }
+    .grid-form {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .stat-box {
+      background: var(--bg);
+      border-radius: 12px;
+      padding: 10px;
+      text-align: center;
+    }
+    .stat-box strong {
+      display: block;
+      font-size: 1.2rem;
+      color: var(--primary);
+    }
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #fff;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      padding: 8px 6px;
+      z-index: 30;
+    }
+    .nav-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 6px 10px;
+      border-radius: 10px;
+    }
+    .nav-btn.active {
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+    .hidden { display: none; }
+    .cat-pills {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .toast {
+      position: fixed;
+      bottom: 76px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #12211d;
+      color: #fff;
+      padding: 9px 16px;
+      border-radius: 99px;
+      font-size: 0.86rem;
+      z-index: 50;
+      opacity: 0;
+      transition: opacity 0.2s;
+      pointer-events: none;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-top">
+      <div class="brand">
+        <h1>سُوم</h1>
+        <span>أسعار الحي خلال 24 ساعة</span>
+      </div>
+      <div class="location-selectors">
+        <select id="govSelect" aria-label="المحافظة"></select>
+        <select id="hoodSelect" aria-label="الحي"></select>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    
+    <section id="view-search">
+      <div class="search-box">
+        <input id="searchInput" type="search" placeholder="ابحث مباشرة: سكر، بيض، بندورة، طماطم، دجاج..." autocomplete="off" />
+      </div>
+
+      <div id="dealsSection" class="hidden">
+        <div class="section-title"><span>لقطات اليوم 🔥</span></div>
+        <div id="dealsStrip" class="deals-strip"></div>
+      </div>
+
+      <div class="section-title">
+        <span>الأسعار المتوفرة في الحي</span>
+        <span id="resultsCount" class="meta"></span>
+      </div>
+      <div id="offersList"></div>
+      <p class="notice">تُحذف الأسعار تلقائياً بعد 24 ساعة لضمان دقتها.</p>
+    </section>
+
+    
+    <section id="view-browse" class="hidden">
+      <div class="section-title"><span>تصفح المنتجات حسب الفئة</span></div>
+      <div id="categoryPills" class="cat-pills"></div>
+      <div id="browseList"></div>
+    </section>
+
+    
+    <section id="view-cart" class="hidden">
+      <div class="section-title">
+        <span>سلة سُوم المجمّعة</span>
+        <button class="btn" onclick="clearCart()">إفراغ السلة</button>
+      </div>
+      <div id="cartContainer"></div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong>الإجمالي الكلي التقريبي</strong>
+          <strong id="cartGrandTotal" class="price">0 ل.س</strong>
+        </div>
+      </div>
+    </section>
+
+    
+    <section id="view-merchant" class="hidden">
+      <div class="card" id="merchantLoginCard">
+        <h2 style="margin-top:0;">بوابة صاحب المحل</h2>
+        <p class="meta">أدخل كود الدخول الخاص بمحلك لإدارة الأسعار ومتابعة تفاعل الزبائن.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <input id="merchantCodeInput" type="password" inputmode="numeric" placeholder="كود الدخول (مثال: 1234)" style="flex:1;min-width:180px;" />
+          <button class="btn btn-primary" onclick="merchantLogin()">دخول</button>
+        </div>
+      </div>
+
+      <div id="merchantPanel" class="hidden">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <div>
+              <h2 id="mName" style="margin:0;"></h2>
+              <div id="mLoc" class="meta"></div>
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button class="btn btn-primary" onclick="renewAllOffers()">تجديد نفس أسعار أمس ✅</button>
+              <button class="btn" onclick="merchantLogout()">خروج</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-box"><span class="meta">المشاهدات</span><strong id="mViews">0</strong></div>
+          <div class="stat-box"><span class="meta">التأكيدات</span><strong id="mConfirms">0</strong></div>
+          <div class="stat-box"><span class="meta">بلاغات مختلف</span><strong id="mMismatches">0</strong></div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-top:0;">إضافة عرض / سلعة جديدة</h3>
+          <div class="grid-form">
+            <select id="mProductSelect"></select>
+            <input id="mPriceInput" type="number" min="1" placeholder="السعر (ل.س)" />
+            <input id="mVariantInput" type="text" placeholder="وسم اختياري (طازج / نوع أول)" />
+            <label style="display:flex;align-items:center;gap:6px;font-size:0.86rem;">
+              <input id="mIsDeal" type="checkbox" /> ضمن لقطات اليوم (يحتاج موافقة)
+            </label>
+          </div>
+          <button class="btn btn-primary" onclick="saveMerchantOffer()">حفظ ونشر العرض</button>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-top:0;">عروضي الحالية</h3>
+          <div id="merchantOffersList"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-view="search" onclick="switchView('search')">بحث الأسعار</button>
+    <button class="nav-btn" data-view="browse" onclick="switchView('browse')">تصفح الكل</button>
+    <button class="nav-btn" data-view="cart" onclick="switchView('cart')">السلة (<span id="cartBadge">0</span>)</button>
+    <button class="nav-btn" data-view="merchant" onclick="switchView('merchant')">بوابة التاجر</button>
+  </nav>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const API_URL = "https://script.google.com/macros/s/AKfycbzw-Fv7_b4PCPl0yzDpLa_lgXVLaaCWzaQ991wQlBDSOXo_8EXXBDTpPWIX_8He0dN-/exec";
+
+    const state = {
+      products: [],
+      aliases: [],
+      merchants: [],
+      offers: [],
+      gov: localStorage.getItem("soom_gov") || "اللاذقية",
+      hood: localStorage.getItem("soom_hood") || "",
+      category: "الكل",
+      cart: JSON.parse(localStorage.getItem("soom_cart") || "[]"),
+      merchantCode: sessionStorage.getItem("soom_m_code") || "",
+      merchantData: null,
+      deviceHash: localStorage.getItem("soom_dev") || ("dev_" + Math.random().toString(36).slice(2, 12))
+    };
+    localStorage.setItem("soom_dev", state.deviceHash);
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2400);
+    }
+
+    function timeAgo(iso) {
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return "حديث";
+      const mins = Math.max(1, Math.floor((Date.now() - d.getTime()) / 60000));
+      if (mins < 60) return `منذ ${mins} د`;
+      const hrs = Math.floor(mins / 60);
+      return `منذ ${hrs} س`;
+    }
+
+    function switchView(view) {
+      ["search", "browse", "cart", "merchant"].forEach(v => {
+        document.getElementById("view-" + v).classList.toggle("hidden", v !== view);
+        document.querySelector(`.nav-btn[data-view="${v}"]`).classList.toggle("active", v === view);
+      });
+      if (view === "cart") renderCart();
+      if (view === "browse") renderBrowse();
+    }
+
+    async function loadBootstrap() {
+      try {
+        const res = await fetch(`${API_URL}?action=bootstrap`);
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || "خطأ في التحميل");
+        state.products = data.products || [];
+        state.aliases = data.aliases || [];
+        state.merchants = data.merchants || [];
+        state.offers = data.offers || [];
+        initLocationSelectors();
+        populateMerchantProducts();
+        renderDeals();
+        renderOffers();
+      } catch (e) {
+        document.getElementById("offersList").innerHTML =
+          `<div class="card notice">تعذر تحميل البيانات حالياً. تأكد من صلاحيات النشر في Apps Script.</div>`;
+      }
+    }
+
+    function initLocationSelectors() {
+      const govs = [...new Set(state.merchants.map(m => m.governorate || "اللاذقية"))];
+      if (!govs.length) govs.push("اللاذقية");
+      const govSel = document.getElementById("govSelect");
+      govSel.innerHTML = govs.map(g => `<option value="${g}">${g}</option>`).join("");
+      if (!govs.includes(state.gov)) state.gov = govs[0];
+      govSel.value = state.gov;
+
+      govSel.onchange = () => {
+        state.gov = govSel.value;
+        localStorage.setItem("soom_gov", state.gov);
+        fillHoods();
+        renderDeals();
+        renderOffers();
+      };
+      fillHoods();
+    }
+
+    function fillHoods() {
+      const hoods = [...new Set(
+        state.merchants
+          .filter(m => (m.governorate || "اللاذقية") === state.gov)
+          .map(m => m.neighborhood)
+          .filter(Boolean)
+      )];
+      const hoodSel = document.getElementById("hoodSelect");
+      hoodSel.innerHTML = hoods.length
+        ? hoods.map(h => `<option value="${h}">${h}</option>`).join("")
+        : `<option value="">كل الأحياء</option>`;
+      if (!hoods.includes(state.hood)) state.hood = hoods[0] || "";
+      hoodSel.value = state.hood;
+      hoodSel.onchange = () => {
+        state.hood = hoodSel.value;
+        localStorage.setItem("soom_hood", state.hood);
+        renderDeals();
+        renderOffers();
+      };
+    }
+
+    function resolveQueryProductIds(q) {
+      const clean = q.trim().toLowerCase();
+      if (!clean) return null;
+      const matched = new Set();
+      state.products.forEach(p => {
+        if (p.name_ar.toLowerCase().includes(clean)) matched.add(p.product_id);
+      });
+      state.aliases.forEach(a => {
+        if (a.alias.toLowerCase().includes(clean) || clean.includes(a.alias.toLowerCase())) {
+          matched.add(a.product_id);
+        }
+      });
+      return matched;
+    }
+
+    function getHoodOffers() {
+      return state.offers.filter(o => {
+        const sameGov = (o.governorate || "اللاذقية") === state.gov;
+        const sameHood = !state.hood || o.neighborhood === state.hood;
+        return sameGov && sameHood;
+      });
+    }
+
+    function renderDeals() {
+      const deals = getHoodOffers().filter(o => o.is_deal);
+      const sec = document.getElementById("dealsSection");
+      const strip = document.getElementById("dealsStrip");
+      if (!deals.length) {
+        sec.classList.add("hidden");
+        return;
+      }
+      sec.classList.remove("hidden");
+      strip.innerHTML = deals.slice(0, 6).map(d => {
+        const p = state.products.find(x => x.product_id === d.product_id);
+        return `
+          <div class="deal-chip" onclick="recordView('${d.offer_id}')">
+            <span class="deal-badge">لقطة اليوم</span>
+            <div style="font-weight:700;">${p ? p.name_ar : d.product_id}</div>
+            <div class="price">${Number(d.price).toLocaleString("ar-SY")} ${d.currency}</div>
+            <div class="meta">${d.merchant_name} • ${timeAgo(d.updated_at)}</div>
+          </div>`;
+      }).join("");
+    }
+
+    function renderOffers() {
+      const q = document.getElementById("searchInput").value || "";
+      const matchedIds = resolveQueryProductIds(q);
+      const hoodOffers = getHoodOffers();
+
+      const grouped = new Map();
+      hoodOffers.forEach(o => {
+        if (matchedIds && !matchedIds.has(o.product_id)) return;
+        if (!grouped.has(o.product_id)) grouped.set(o.product_id, []);
+        grouped.get(o.product_id).push(o);
+      });
+
+      const list = document.getElementById("offersList");
+      document.getElementById("resultsCount").textContent = `${grouped.size} سلعة`;
+
+      if (!grouped.size) {
+        list.innerHTML = `<div class="card notice">لا توجد عروض محدّثة مطابقة في ${state.hood || "هذا الحي"} خلال آخر 24 ساعة.</div>`;
+        return;
+      }
+
+      let html = "";
+      grouped.forEach((offers, pid) => {
+        const prod = state.products.find(p => p.product_id === pid) || { name_ar: pid, unit: "" };
+        offers.sort((a, b) => a.price - b.price);
+        const minPrice = offers[0].price;
+
+        html += `<div class="card">
+          <div class="product-head">
+            <h2>${prod.name_ar}</h2>
+            <span class="unit-tag">${prod.unit}</span>
+          </div>`;
+
+        offers.forEach((o, idx) => {
+          const isBest = idx === 0 && o.price === minPrice;
+          const v = o.votes || { confirm: 0, mismatch: 0, sold_out: 0 };
+          html += `
+            <div class="offer-row" onclick="recordView('${o.offer_id}')">
+              <div class="offer-top">
+                <div>
+                  <span class="price">${Number(o.price).toLocaleString("ar-SY")} ${o.currency}</span>
+                  ${isBest ? `<span class="best-pill">الأرخص اليوم</span>` : ""}
+                  ${o.variant_tag ? `<span class="unit-tag">${o.variant_tag}</span>` : ""}
+                </div>
+                <button class="btn btn-primary" onclick="event.stopPropagation();addToCart('${o.offer_id}')">+ للسلة</button>
+              </div>
+              <div class="meta">
+                <strong>${o.merchant_name}</strong> ${o.address_hint ? `(${o.address_hint})` : ""} • ${timeAgo(o.updated_at)}
+                ${v.confirm >= 3 ? `• ✅ موثّق (${v.confirm})` : ""}
+              </div>
+              <div class="actions" onclick="event.stopPropagation()">
+                <button class="btn" onclick="sendVote('${o.offer_id}','confirm')">✅ صحيح (${v.confirm})</button>
+                <button class="btn" onclick="sendVote('${o.offer_id}','mismatch')">❌ مختلف (${v.mismatch})</button>
+                <button class="btn" onclick="sendVote('${o.offer_id}','sold_out')">⚠️ نفدت</button>
+              </div>
+            </div>`;
+        });
+        html += `</div>`;
+      });
+      list.innerHTML = html;
+    }
+
+    function renderBrowse() {
+      const cats = ["الكل", ...new Set(state.products.map(p => p.category).filter(Boolean))];
+      document.getElementById("categoryPills").innerHTML = cats.map(c =>
+        `<button class="btn ${state.category === c ? "btn-primary" : ""}" onclick="state.category='${c}';renderBrowse();">${c}</button>`
+      ).join("");
+
+      const items = state.products.filter(p => state.category === "الكل" || p.category === state.category);
+      document.getElementById("browseList").innerHTML = items.map(p => `
+        <div class="card" style="display:flex;justify-content:space-between;align-items:center;">
+          <div>
+            <strong>${p.name_ar}</strong>
+            <div class="meta">${p.category} • ${p.unit}</div>
+          </div>
+          <button class="btn" onclick="switchView('search');document.getElementById('searchInput').value='${p.name_ar}';renderOffers();">عرض الأسعار</button>
+        </div>`).join("");
+    }
+
+    function addToCart(offerId) {
+      const offer = state.offers.find(o => o.offer_id === offerId);
+      const prod = state.products.find(p => p.product_id === offer.product_id);
+      if (!offer) return;
+      const existing = state.cart.find(i => i.offer_id === offerId);
+      if (existing) existing.qty += 1;
+      else state.cart.push({
+        offer_id: offer.offer_id,
+        merchant_id: offer.merchant_id,
+        merchant_name: offer.merchant_name,
+        neighborhood: offer.neighborhood,
+        whatsapp: offer.whatsapp,
+        product_name: prod ? prod.name_ar : offer.product_id,
+        unit: prod ? prod.unit : "",
+        price: Number(offer.price) || 0,
+        qty: 1
+      });
+      persistCart();
+      showToast("تمت الإضافة إلى السلة");
+    }
+
+    function changeQty(offerId, delta) {
+      const idx = state.cart.findIndex(i => i.offer_id === offerId);
+      if (idx === -1) return;
+      state.cart[idx].qty += delta;
+      if (state.cart[idx].qty <= 0) state.cart.splice(idx, 1);
+      persistCart();
+      renderCart();
+    }
+
+    function clearCart() {
+      state.cart = [];
+      persistCart();
+      renderCart();
+    }
+
+    function persistCart() {
+      localStorage.setItem("soom_cart", JSON.stringify(state.cart));
+      document.getElementById("cartBadge").textContent = state.cart.reduce((s, i) => s + i.qty, 0);
+    }
+
+    function renderCart() {
+      const container = document.getElementById("cartContainer");
+      if (!state.cart.length) {
+        container.innerHTML = `<div class="card notice">السلة فارغة حالياً. أضف سلعاً من نتائج البحث.</div>`;
+        document.getElementById("cartGrandTotal").textContent = "0 ل.س";
+        return;
+      }
+
+      const byMerchant = new Map();
+      state.cart.forEach(item => {
+        if (!byMerchant.has(item.merchant_id)) byMerchant.set(item.merchant_id, []);
+        byMerchant.get(item.merchant_id).push(item);
+      });
+
+      let grand = 0;
+      let html = "";
+
+      byMerchant.forEach((items, mid) => {
+        const first = items[0];
+        const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);
+        grand += subtotal;
+
+        const lines = items.map(i => `• ${i.product_name} (${i.unit}) × ${i.qty} = ${(i.price * i.qty).toLocaleString("ar-SY")}`).join("\n");
+        const msg =
+`مرحباً ${first.merchant_name}،
+أرغب بحجز/تجهيز هذه المشتريات حسب أسعاركم المعلنة اليوم على تطبيق سُوم (حي ${first.neighborhood || state.hood}):
+
+${lines}
+
+المجموع التقريبي: ${subtotal.toLocaleString("ar-SY")} ل.س
+هل البضاعة متوفرة حالياً بهذا السعر؟`;
+
+        const cleanPhone = String(first.whatsapp || "").replace(/\D/g, "");
+        const waUrl = cleanPhone
+          ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`
+          : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+
+        html += `
+          <div class="merchant-group">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <strong>${first.merchant_name}</strong>
+              <span class="meta">${first.neighborhood || ""}</span>
+            </div>
+            ${items.map(i => `
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-top:1px solid var(--border);">
+                <div>
+                  <div>${i.product_name} <span class="meta">(${i.price.toLocaleString("ar-SY")})</span></div>
+                </div>
+                <div style="display:flex;align-items:center;gap:6px;">
+                  <button class="btn" onclick="changeQty('${i.offer_id}',-1)">-</button>
+                  <strong>${i.qty}</strong>
+                  <button class="btn" onclick="changeQty('${i.offer_id}',1)">+</button>
+                </div>
+              </div>`).join("")}
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;">
+              <strong>مجموع المحل: ${subtotal.toLocaleString("ar-SY")} ل.س</strong>
+              <a class="btn-wa" href="${waUrl}" target="_blank" rel="noopener">إرسال الطلب عبر واتساب</a>
+            </div>
+          </div>`;
+      });
+
+      container.innerHTML = html;
+      document.getElementById("cartGrandTotal").textContent = `${grand.toLocaleString("ar-SY")} ل.س`;
+    }
+
+    async function sendVote(offerId, vote) {
+      await fetch(API_URL, {
+        method: "POST",
+        mode: "no-cors",
+        body: JSON.stringify({ action: "vote", offer_id: offerId, device_hash: state.deviceHash, vote })
+      });
+      showToast("تم تسجيل رأيك");
+    }
+
+    const viewedSet = new Set();
+    function recordView(offerId) {
+      if (viewedSet.has(offerId)) return;
+      viewedSet.add(offerId);
+      fetch(API_URL, {
+        method: "POST",
+        mode: "no-cors",
+        body: JSON.stringify({ action: "view", offer_id: offerId })
+      }).catch(() => {});
+    }
+
+    function populateMerchantProducts() {
+      const sel = document.getElementById("mProductSelect");
+      sel.innerHTML = state.products.map(p => `<option value="${p.product_id}">${p.name_ar} (${p.unit})</option>`).join("");
+    }
+
+    async function merchantLogin(codeOverride) {
+      const code = (codeOverride || document.getElementById("merchantCodeInput").value || "").trim();
+      if (!code) return showToast("أدخل الكود أولاً");
+      try {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          body: JSON.stringify({ action: "merchant_login", access_code: code })
+        });
+        const data = await res.json();
+        if (!data.ok) return showToast(data.error || "كود غير صحيح");
+        state.merchantCode = code;
+        state.merchantData = data;
+        sessionStorage.setItem("soom_m_code", code);
+        renderMerchantPanel();
+      } catch (e) {
+        showToast("تعذر الدخول الآن");
+      }
+    }
+
+    function merchantLogout() {
+      state.merchantCode = "";
+      state.merchantData = null;
+      sessionStorage.removeItem("soom_m_code");
+      document.getElementById("merchantPanel").classList.add("hidden");
+      document.getElementById("merchantLoginCard").classList.remove("hidden");
+    }
+
+    function renderMerchantPanel() {
+      const d = state.merchantData;
+      if (!d) return;
+      document.getElementById("merchantLoginCard").classList.add("hidden");
+      document.getElementById("merchantPanel").classList.remove("hidden");
+      document.getElementById("mName").textContent = d.merchant.merchant_name;
+      document.getElementById("mLoc").textContent = `${d.merchant.governorate} — ${d.merchant.neighborhood}`;
+
+      const offers = d.offers || [];
+      document.getElementById("mViews").textContent = offers.reduce((s, o) => s + (o.views || 0), 0);
+      document.getElementById("mConfirms").textContent = offers.reduce((s, o) => s + (o.confirm || 0), 0);
+      document.getElementById("mMismatches").textContent = offers.reduce((s, o) => s + (o.mismatch || 0), 0);
+
+      document.getElementById("merchantOffersList").innerHTML = offers.length
+        ? offers.map(o => {
+            const p = state.products.find(x => x.product_id === o.product_id);
+            return `<div style="display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid var(--border);">
+              <div>
+                <strong>${p ? p.name_ar : o.product_id}</strong> — ${Number(o.price).toLocaleString("ar-SY")} ل.س
+                <div class="meta">الحالة: ${o.status} • مشاهدات: ${o.views} • تأكيدات: ${o.confirm}</div>
+              </div>
+            </div>`;
+          }).join("")
+        : `<div class="meta">لا توجد عروض مسجلة بعد.</div>`;
+    }
+
+    async function saveMerchantOffer() {
+      const product_id = document.getElementById("mProductSelect").value;
+      const price = Number(document.getElementById("mPriceInput").value);
+      const variant_tag = document.getElementById("mVariantInput").value.trim();
+      const is_deal = document.getElementById("mIsDeal").checked;
+      if (!price || price <= 0) return showToast("أدخل سعراً صحيحاً");
+
+      await fetch(API_URL, {
+        method: "POST",
+        mode: "no-cors",
+        body: JSON.stringify({
+          action: "merchant_save_offer",
+          access_code: state.merchantCode,
+          product_id, price, variant_tag, is_deal
+        })
+      });
+      document.getElementById("mPriceInput").value = "";
+      document.getElementById("mVariantInput").value = "";
+      document.getElementById("mIsDeal").checked = false;
+      showToast(is_deal ? "تم إرسال العرض للموافقة (pending)" : "تم نشر العرض");
+      setTimeout(() => { merchantLogin(state.merchantCode); loadBootstrap(); }, 1200);
+    }
+
+    async function renewAllOffers() {
+      await fetch(API_URL, {
+        method: "POST",
+        mode: "no-cors",
+        body: JSON.stringify({ action: "merchant_renew_all", access_code: state.merchantCode })
+      });
+      showToast("تم تجديد أسعار أمس لـ 24 ساعة");
+      setTimeout(() => { merchantLogin(state.merchantCode); loadBootstrap(); }, 1200);
+    }
+
+    document.getElementById("searchInput").addEventListener("input", renderOffers);
+    persistCart();
+    loadBootstrap();
+    if (state.merchantCode) merchantLogin(state.merchantCode);
+  </script>
+</body>
+</html>
