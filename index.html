@@ -1343,17 +1343,52 @@
               <label>السعر (ل.س) <span class="req">*</span></label>
               <input id="mPriceInput" type="number" min="1" placeholder="مثال: 15000" />
             </div>
-            <div class="form-field">
+                        <div class="form-field">
               <label>طريقة البيع / الوحدة</label>
               <select id="mUnitSelect">
                 <option value="">افتراضي المنتج</option>
-                <option value="كيلو">كيلو (بالوزن)</option>
-                <option value="كيس">كيس</option>
-                <option value="عبوة">عبوة</option>
-                <option value="علبة">علبة</option>
-                <option value="ربطة">ربطة</option>
-                <option value="حبة">حبة</option>
-                <option value="لتر">لتر</option>
+                <optgroup label="الوزن">
+                  <option value="كيلو">كيلو (بالوزن)</option>
+                  <option value="نصف كيلو">نصف كيلو</option>
+                  <option value="ربع كيلو">ربع كيلو</option>
+                  <option value="أوقية">أوقية</option>
+                  <option value="غرام">غرام</option>
+                  <option value="كغ">كغ</option>
+                </optgroup>
+                <optgroup label="العبوات والتغليف">
+                  <option value="كيس">كيس</option>
+                  <option value="عبوة">عبوة</option>
+                  <option value="علبة">علبة</option>
+                  <option value="مرطبان">مرطبان / برطمان</option>
+                  <option value="قنينة">قنينة / زجاجة</option>
+                  <option value="كالون">كالون / غالون</option>
+                  <option value="بيدون">بيدون</option>
+                  <option value="ظرف">ظرف</option>
+                  <option value="باكيت">باكيت</option>
+                </optgroup>
+                <optgroup label="العدد والمجموعات">
+                  <option value="حبة">حبة</option>
+                  <option value="قطعة">قطعة</option>
+                  <option value="ربطة">ربطة</option>
+                  <option value="باقة">باقة</option>
+                  <option value="دزينة">دزينة</option>
+                  <option value="كرتونة">كرتونة</option>
+                  <option value="صندوق">صندوق</option>
+                  <option value="سطل">سطل</option>
+                  <option value="صحن">صحن / طبق</option>
+                  <option value="فروج كامل">فروج كامل</option>
+                </optgroup>
+                <optgroup label="السوائل">
+                  <option value="لتر">لتر</option>
+                  <option value="نصف لتر">نصف لتر</option>
+                  <option value="مل">مل</option>
+                </optgroup>
+              </select>
+            </div>
+            <div class="form-field">
+              <label>الحالة / النوع (إلزامي) <span class="req">*</span></label>
+              <select id="mVariantSelect">
+                ...
               </select>
             </div>
             <div class="form-field">
