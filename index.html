@@ -2467,12 +2467,23 @@ ${lines}
         list = state.products;
       }
 
+      const ownedIds = new Set(
+        ((state.merchantData && state.merchantData.offers) || [])
+          .map(o => String(o.product_id || "").trim())
+          .filter(Boolean)
+      );
+      let firstAvailableId = "";
       const optionsHtml = list.length
-        ? list.map(p =>
-            `<option value="${p.product_id}">${getProductIcon(p.name_ar, p.category)} ${p.name_ar} (${cleanUnitName(p.unit)})</option>`
-          ).join("")
+        ? list.map(p => {
+            const pid = String(p.product_id || "").trim();
+            const isOwned = ownedIds.has(pid);
+            if (!isOwned && !firstAvailableId) firstAvailableId = pid;
+            return `<option value="${pid}" ${isOwned ? "disabled" : ""}>${getProductIcon(p.name_ar, p.category)} ${p.name_ar} (${cleanUnitName(p.unit)})${isOwned ? " — مضاف مسبقاً" : ""}</option>`;
+          }).join("")
         : "";
       sel.innerHTML = optionsHtml + `<option value="__NEW__">➕ منتج غير موجود (إرسال طلب إضافة)</option>`;
+      if (firstAvailableId) sel.value = firstAvailableId;
+      else sel.value = "__NEW__";
       onMerchantProductChange();
     }
 
@@ -2751,6 +2762,12 @@ ${lines}
       if (!price || price <= 0) return showToast("أدخل سعراً صحيحاً");
       if (!variant_tag) return showToast("يجب اختيار الحالة/النوع قبل الحفظ");
 
+      const alreadyOwned = ((state.merchantData && state.merchantData.offers) || [])
+        .some(o => String(o.product_id || "").trim() === String(product_id || "").trim());
+      if (alreadyOwned) {
+        return showToast("هذه السلعة مضافة مسبقاً؛ عدّل سعرها من القائمة ثم اضغط حفظ وتجديد 24س");
+      }
+
       try {
         const res = await fetch(API_URL, {
           method: "POST",
@@ -2769,20 +2786,7 @@ ${lines}
         showToast(is_deal ? "تم إرسال العرض للموافقة" : "تم نشر سعر السلعة");
         setTimeout(() => { merchantLogin(state.merchantCode); loadBootstrap(); }, 600);
       } catch (e) {
-        // fallback للاتصال إذا كان السيرفر لا يعيد CORS
-        fetch(API_URL, {
-          method: "POST",
-          mode: "no-cors",
-          body: JSON.stringify({
-            action: "merchant_save_offer",
-            access_code: state.merchantCode,
-            product_id, price, variant_tag, is_deal
-          })
-        }).catch(() => {});
-        document.getElementById("mPriceInput").value = "";
-        document.getElementById("mVariantSelect").value = "";
-        showToast(is_deal ? "تم إرسال العرض للموافقة" : "تم نشر سعر السلعة");
-        setTimeout(() => { merchantLogin(state.merchantCode); loadBootstrap(); }, 1200);
+        showToast("تعذر تأكيد الحفظ من الخادم؛ لم يتم تغيير السعر");
       }
     }
 
@@ -2816,8 +2820,7 @@ ${lines}
         if (!data.ok) return showToast(data.error || "تعذر التحديث");
         updatedOk = true;
       } catch (e) {
-        await fetch(API_URL, { method: "POST", mode: "no-cors", body: JSON.stringify(payload) }).catch(() => {});
-        updatedOk = true;
+        return showToast("تعذر تأكيد التحديث من الخادم؛ لم يتم تغيير السعر");
       }
       if (updatedOk) {
         unhideOfferId(offerId);
