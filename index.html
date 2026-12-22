@@ -495,6 +495,78 @@
       font-weight: 700;
     }
 
+    .store-type-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--primary);
+      background: var(--primary-soft);
+      padding: 2px 8px;
+      border-radius: 99px;
+      border: 1px solid #cce6dc;
+    }
+
+    .delta-pill {
+      display: inline-block;
+      margin-top: 4px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: #0f766e;
+      background: #ccfbf1;
+      padding: 2px 8px;
+      border-radius: 99px;
+    }
+
+    .delta-pill.warn {
+      color: #b91c1c;
+      background: var(--danger-soft);
+    }
+
+    .eng-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 99px;
+      margin-right: 4px;
+    }
+
+    .eng-hot {
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #fcd34d;
+    }
+
+    .eng-new {
+      background: #ccfbf1;
+      color: #0f766e;
+      border: 1px solid #5eead4;
+    }
+
+    .eng-warn {
+      background: #fee2e2;
+      color: #b91c1c;
+      border: 1px solid #fca5a5;
+    }
+
+    .eng-alert-banner {
+      background: linear-gradient(135deg, #ecfdf5 0%, #fef3c7 100%);
+      border: 1.5px solid #fcd34d;
+      border-radius: 14px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #14241f;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
     .offer-row {
       border-top: 1px dashed var(--border);
       padding-top: 10px;
@@ -1019,6 +1091,7 @@
             <span>الأسعار المتوفرة في الحي</span>
             <span id="resultsCount" class="meta"></span>
           </div>
+          <div id="searchStoreTypePills" class="cat-pills"></div>
           <div id="offersList"></div>
           <p class="notice">تُحدّث الأسعار وتُحذف تلقائياً بعد 24 ساعة لضمان دقتها.</p>
         </div>
@@ -1027,7 +1100,7 @@
 
     <!-- 2. شاشة المنتجات -->
     <section id="view-browse" class="hidden">
-      <div class="section-title"><span>تصفح المنتجات حسب الفئة</span></div>
+      <div class="section-title"><span>تصفح المنتجات حسب نوع المحل</span></div>
       <div id="categoryPills" class="cat-pills"></div>
       <div id="browseList"></div>
     </section>
@@ -1063,7 +1136,10 @@
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
             <div>
               <h2 id="mName" style="margin:0;color:var(--primary);"></h2>
-              <div id="mLoc" class="meta"></div>
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;">
+                <span id="mStoreTypeBadge" class="store-type-badge"></span>
+                <span id="mLoc" class="meta"></span>
+              </div>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <button class="btn btn-primary" onclick="renewAllOffers()">تجديد أسعار أمس</button>
@@ -1072,10 +1148,24 @@
           </div>
         </div>
 
+        <div id="mEngagementBanner" class="eng-alert-banner hidden"></div>
+
         <div class="stats-grid">
-          <div class="stat-box"><span class="meta">المشاهدات</span><strong id="mViews">0</strong></div>
-          <div class="stat-box"><span class="meta">التأكيدات</span><strong id="mConfirms">0</strong></div>
-          <div class="stat-box"><span class="meta">مختلف</span><strong id="mMismatches">0</strong></div>
+          <div class="stat-box">
+            <span class="meta">المشاهدات</span>
+            <strong id="mViews">0</strong>
+            <span id="mViewsDelta" class="delta-pill hidden"></span>
+          </div>
+          <div class="stat-box">
+            <span class="meta">التأكيدات</span>
+            <strong id="mConfirms">0</strong>
+            <span id="mConfirmsDelta" class="delta-pill hidden"></span>
+          </div>
+          <div class="stat-box">
+            <span class="meta">مختلف</span>
+            <strong id="mMismatches">0</strong>
+            <span id="mMismatchesDelta" class="delta-pill warn hidden"></span>
+          </div>
         </div>
 
         <div class="merchant-tabs">
@@ -1088,7 +1178,29 @@
           <div class="grid-form">
             <div class="form-field">
               <label>اختر السلعة <span class="req">*</span></label>
-              <select id="mProductSelect"></select>
+              <select id="mProductSelect" onchange="onMerchantProductChange()"></select>
+            </div>
+            <div id="newProductRequestBox" class="hidden" style="background:var(--surface-alt);border:1.5px dashed var(--primary);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;">
+              <div style="font-size:0.84rem;font-weight:800;color:var(--primary);">طلب إضافة منتج جديد للمراجعة</div>
+              <div class="form-field">
+                <label>اسم المنتج المقترح <span class="req">*</span></label>
+                <input id="mNewProductName" type="text" placeholder="مثال: لبنة بلدية كرات" />
+              </div>
+              <div class="form-field">
+                <label>وحدة القياس <span class="req">*</span></label>
+                <select id="mNewProductUnit">
+                  <option value="كيلو">كيلو</option>
+                  <option value="عبوة">عبوة</option>
+                  <option value="ربطة">ربطة</option>
+                  <option value="قطعة">قطعة</option>
+                  <option value="لتر">لتر</option>
+                  <option value="علبة">علبة</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label>ملاحظة أو سعر مقترح (اختياري)</label>
+                <input id="mNewProductNote" type="text" placeholder="مثال: السعر 25000 ل.س، عبوة 500 غ" />
+              </div>
             </div>
             <div class="form-field">
               <label>السعر (ل.س) <span class="req">*</span></label>
@@ -1189,6 +1301,40 @@
   <script>
     const API_URL = "https://script.google.com/macros/s/AKfycbzw-Fv7_b4PCPl0yzDpLa_lgXVLaaCWzaQ991wQlBDSOXo_8EXXBDTpPWIX_8He0dN-/exec";
 
+    // التصنيفات الستة المعتمدة لمنصة سُوم
+    const STORE_TYPES = [
+      { key: "all", label: "الكل", icon: "🧺" },
+      { key: "supermarket", label: "سوبرماركت", icon: "🛒" },
+      { key: "produce", label: "خضار وفواكه", icon: "🥬" },
+      { key: "butcher", label: "لحوم وفروج", icon: "🥩" },
+      { key: "dairy", label: "ألبان وبيض", icon: "🥛" },
+      { key: "bakery", label: "أفران ومخابز", icon: "🍞" },
+      { key: "cleaning", label: "منظفات", icon: "🧴" }
+    ];
+
+    function getStoreTypeMeta(key) {
+      const k = String(key || "").trim().toLowerCase();
+      return STORE_TYPES.find(t => t.key === k) || { key: "supermarket", label: "سوبرماركت", icon: "🛒" };
+    }
+
+    function normalizeStoreTypes(raw) {
+      if (Array.isArray(raw)) {
+        return raw.map(s => String(s || "").trim().toLowerCase()).filter(Boolean);
+      }
+      return String(raw || "")
+        .split(",")
+        .map(s => s.trim().toLowerCase())
+        .filter(Boolean);
+    }
+
+    function matchesStoreType(product, merchant, selectedType) {
+      if (!selectedType || selectedType === "all") return true;
+      const target = String(selectedType).trim().toLowerCase();
+      const pTypes = normalizeStoreTypes(product && product.store_types);
+      const mType = String((merchant && (merchant.store_type || merchant.merchant_store_type)) || "").trim().toLowerCase();
+      return pTypes.includes(target) || mType === target;
+    }
+
     const VIEWS = ["search", "browse", "cart", "merchant"];
     const state = {
       currentView: "search",
@@ -1198,7 +1344,7 @@
       offers: [],
       gov: localStorage.getItem("soom_gov") || "اللاذقية",
       hood: localStorage.getItem("soom_hood") || "",
-      category: "الكل",
+      selectedStoreType: "all",
       pricesRevealed: false,
       dealsOnlyMode: false,
       cart: JSON.parse(localStorage.getItem("soom_cart") || "[]"),
@@ -1237,7 +1383,7 @@
       if (s.includes("جبن") || s.includes("قشقوان")) return "🧀";
       if (s.includes("زبدة") || s.includes("سمن")) return "🧈";
       if (s.includes("زيت")) return "🫗";
-      if (s.includes("خبز") || s.includes("صمون") || s.includes("طحين") || s.includes("دقيق")) return "🍞";
+      if (s.includes("خبز") || s.includes("صمون") || s.includes("كعك") || s.includes("طحين") || s.includes("دقيق")) return "🍞";
       if (s.includes("رز") || s.includes("أرز") || s.includes("برغل") || s.includes("عدس") || s.includes("فول") || s.includes("حمص")) return "🌾";
       if (s.includes("سكر")) return "🍬";
       if (s.includes("ملح")) return "🧂";
@@ -1246,7 +1392,7 @@
       if (s.includes("معكرونة") || s.includes("سباغيتي")) return "🍝";
       if (s.includes("تونة") || s.includes("سردين") || s.includes("معلب")) return "🥫";
       if (s.includes("مياه") || s.includes("ماء") || s.includes("عصير")) return "💧";
-      if (s.includes("صابون") || s.includes("دواء غسيل") || s.includes("كلور") || s.includes("منظف") || s.includes("محارم")) return "🧴";
+      if (s.includes("صابون") || s.includes("سائل جلي") || s.includes("دواء غسيل") || s.includes("كلور") || s.includes("منظف") || s.includes("محارم")) return "🧴";
       if (s.includes("فواكه")) return "🍇";
       return "🛍️";
     }
@@ -1285,7 +1431,7 @@
       el.textContent = msg;
       el.classList.add("show");
       clearTimeout(el._t);
-      el._t = setTimeout(() => el.classList.remove("show"), 2400);
+      el._t = setTimeout(() => el.classList.remove("show"), 2600);
     }
 
     function openModal(id) { document.getElementById(id).classList.add("show"); }
@@ -1315,6 +1461,7 @@
     function resetToHome() {
       state.pricesRevealed = false;
       state.dealsOnlyMode = false;
+      state.selectedStoreType = "all";
       document.getElementById("searchInput").value = "";
       document.getElementById("clearSearchBtn").classList.remove("show");
       document.getElementById("suggestionsBox").classList.add("hidden");
@@ -1346,6 +1493,7 @@
       state.pricesRevealed = true;
       state.dealsOnlyMode = false;
       updateSearchStage();
+      renderStoreTypePills("searchStoreTypePills");
       renderDeals();
       renderOffers();
     }
@@ -1355,6 +1503,23 @@
       state.dealsOnlyMode = true;
       updateSearchStage();
       renderDeals();
+    }
+
+    function setStoreTypeFilter(key) {
+      state.selectedStoreType = key;
+      renderStoreTypePills("searchStoreTypePills");
+      if (state.currentView === "browse") renderBrowse();
+      if (state.pricesRevealed && !state.dealsOnlyMode) renderOffers();
+    }
+
+    function renderStoreTypePills(containerId) {
+      const el = document.getElementById(containerId);
+      if (!el) return;
+      el.innerHTML = STORE_TYPES.map(t =>
+        `<button type="button" class="btn ${state.selectedStoreType === t.key ? "btn-primary" : ""}" onclick="setStoreTypeFilter('${t.key}')">
+          <span>${t.icon}</span><span>${t.label}</span>
+        </button>`
+      ).join("");
     }
 
     function clearSearch() {
@@ -1395,18 +1560,26 @@
         const res = await fetch(`${API_URL}?action=bootstrap`);
         const data = await res.json();
         if (!data.ok) throw new Error(data.error || "خطأ في التحميل");
-        state.products = data.products || [];
+        state.products = (data.products || []).map(p => ({
+          ...p,
+          store_types: normalizeStoreTypes(p.store_types)
+        }));
         state.aliases = data.aliases || [];
-        state.merchants = data.merchants || [];
+        state.merchants = (data.merchants || []).map(m => ({
+          ...m,
+          store_type: String(m.store_type || "supermarket").trim().toLowerCase()
+        }));
         state.offers = (data.offers || []).filter(o => !state.hiddenOfferIds.includes(o.offer_id));
         initLocationSelectors();
         populateMerchantProducts();
         renderQuickPills();
+        renderStoreTypePills("searchStoreTypePills");
         updateHeroDealsButton();
         if (state.pricesRevealed) {
           renderDeals();
           if (!state.dealsOnlyMode) renderOffers();
         }
+        if (state.currentView === "browse") renderBrowse();
       } catch (e) {
         showToast("تعذر تحديث الأسعار الآن");
       }
@@ -1503,8 +1676,8 @@
       });
 
       if (!hits.length) {
-        box.innerHTML = `<div class="suggestion-item" onclick="switchView('browse')">
-          <div class="sug-main"><span class="sug-name">لا توجد مطابقة مباشرة</span><span class="sug-alias">اضغط لتصفح كل المنتجات</span></div>
+        box.innerHTML = `<div class="suggestion-item" onclick="revealPrices()">
+          <div class="sug-main"><span class="sug-name">لا توجد مطابقة في القائمة</span><span class="sug-alias">اضغط لسؤال محلات الحي عنها عبر واتساب</span></div>
         </div>`;
         box.classList.remove("hidden");
         return;
@@ -1575,6 +1748,7 @@
         const p = state.products.find(x => x.product_id === d.product_id);
         const pname = p ? p.name_ar : d.product_id;
         const pcat = p ? p.category : "";
+        const mMeta = getStoreTypeMeta(d.merchant_store_type);
         return `
           <div class="deal-chip" onclick="recordView('${d.offer_id}')">
             <div>
@@ -1584,7 +1758,7 @@
                 <div style="font-weight:800;font-size:0.95rem;">${pname}</div>
               </div>
               <div class="price" style="margin-top:4px;color:var(--accent-hover);">${Number(d.price).toLocaleString("ar-SY")} ${d.currency}</div>
-              <div class="meta">${d.merchant_name} • ${timeAgo(d.updated_at)}</div>
+              <div class="meta">${d.merchant_name} • ${mMeta.icon} ${mMeta.label} • ${timeAgo(d.updated_at)}</div>
             </div>
             <div class="deal-footer">
               <span class="meta">${p ? cleanUnitName(p.unit) : "وحدة"}</span>
@@ -1602,6 +1776,9 @@
       const grouped = new Map();
       hoodOffers.forEach(o => {
         if (matchedIds && !matchedIds.has(o.product_id)) return;
+        const prod = state.products.find(p => p.product_id === o.product_id) || { store_types: o.product_store_types || [] };
+        const merchant = state.merchants.find(m => m.merchant_id === o.merchant_id) || { store_type: o.merchant_store_type };
+        if (!matchesStoreType(prod, merchant, state.selectedStoreType)) return;
         if (!grouped.has(o.product_id)) grouped.set(o.product_id, []);
         grouped.get(o.product_id).push(o);
       });
@@ -1610,7 +1787,27 @@
       document.getElementById("resultsCount").textContent = `${grouped.size} سلعة`;
 
       if (!grouped.size) {
-        list.innerHTML = `<div class="card notice">لا توجد عروض محدّثة مطابقة في ${state.hood || "هذا الحي"} خلال آخر 24 ساعة.</div>`;
+        const cleanQ = (q || "").trim();
+        const hoodMerchants = state.merchants.filter(m =>
+          (m.governorate || "اللاذقية") === state.gov &&
+          (!state.hood || m.neighborhood === state.hood)
+        );
+        const askButtons = hoodMerchants.slice(0, 4).map(m => {
+          const phone = String(m.whatsapp || "").replace(/\D/g, "");
+          const askMsg = `مرحباً ${m.merchant_name}،\nهل تتوفر لديكم سلعة (${cleanQ || "سلعة غير مدرجة"}) اليوم؟ وبكم؟\n(عبر تطبيق سُوم - حي ${m.neighborhood || state.hood})`;
+          const href = phone ? `https://wa.me/${phone}?text=${encodeURIComponent(askMsg)}` : `https://wa.me/?text=${encodeURIComponent(askMsg)}`;
+          const meta = getStoreTypeMeta(m.store_type);
+          return `<a class="btn" href="${href}" target="_blank" rel="noopener" style="text-decoration:none;justify-content:center;">${meta.icon} اسأل ${m.merchant_name}</a>`;
+        }).join("");
+
+        list.innerHTML = `
+          <div class="card" style="text-align:center;">
+            <div style="font-weight:800;margin-bottom:6px;">لا توجد عروض مطابقة في ${state.hood || "هذا الحي"} حالياً</div>
+            <div class="meta" style="margin-bottom:10px;">لم تجد ${cleanQ ? `«${cleanQ}»` : "السلعة"} في القائمة؟ اسأل محلات الحي مباشرة عبر واتساب:</div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;">
+              ${askButtons || `<span class="meta">لا توجد محلات مسجلة في هذا الحي بعد.</span>`}
+            </div>
+          </div>`;
         return;
       }
 
@@ -1633,6 +1830,8 @@
           const isBest = idx === 0 && o.price === minPrice;
           const v = o.votes || { confirm: 0, mismatch: 0, sold_out: 0 };
           const myVote = state.userVotes[o.offer_id];
+          const mInfo = state.merchants.find(m => m.merchant_id === o.merchant_id);
+          const mTypeMeta = getStoreTypeMeta(o.merchant_store_type || (mInfo && mInfo.store_type));
 
           html += `
             <div class="offer-row" onclick="recordView('${o.offer_id}')">
@@ -1644,8 +1843,11 @@
                 </div>
                 <button class="btn btn-primary" onclick="event.stopPropagation();addToCart('${o.offer_id}')">+ للسلة</button>
               </div>
-              <div class="meta">
-                <strong>${o.merchant_name}</strong> ${o.address_hint ? `(${o.address_hint})` : ""} • ${timeAgo(o.updated_at)}
+              <div class="meta" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <strong>${o.merchant_name}</strong>
+                <span class="store-type-badge">${mTypeMeta.icon} ${mTypeMeta.label}</span>
+                ${o.address_hint ? `<span>(${o.address_hint})</span>` : ""}
+                <span>• ${timeAgo(o.updated_at)}</span>
               </div>
               <div class="actions" onclick="event.stopPropagation()">
                 <button class="btn ${myVote === 'confirm' ? 'btn-voted' : ''}" onclick="sendVote('${o.offer_id}','confirm')">
@@ -1690,23 +1892,27 @@
     }
 
     function renderBrowse() {
-      const cats = ["الكل", ...new Set(state.products.map(p => p.category).filter(Boolean))];
-      document.getElementById("categoryPills").innerHTML = cats.map(c =>
-        `<button class="btn ${state.category === c ? "btn-primary" : ""}" onclick="state.category='${c}';renderBrowse();">${c}</button>`
-      ).join("");
+      renderStoreTypePills("categoryPills");
 
-      const items = state.products.filter(p => state.category === "الكل" || p.category === state.category);
-      document.getElementById("browseList").innerHTML = items.map(p => `
-        <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
-          <div style="display:flex;align-items:center;gap:10px;">
-            <div class="prod-icon">${getProductIcon(p.name_ar, p.category)}</div>
-            <div>
-              <strong>${p.name_ar}</strong>
-              <div class="meta">${p.category} • ${cleanUnitName(p.unit)}</div>
-            </div>
-          </div>
-          <button class="btn btn-primary" onclick="selectSuggestion('${p.name_ar.replace(/'/g, "\\'")}');switchView('search');">عرض الأسعار</button>
-        </div>`).join("");
+      const items = state.products.filter(p => matchesStoreType(p, null, state.selectedStoreType));
+      document.getElementById("browseList").innerHTML = items.length
+        ? items.map(p => {
+            const pTypes = normalizeStoreTypes(p.store_types)
+              .map(k => getStoreTypeMeta(k).label)
+              .join("، ");
+            return `
+              <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+                <div style="display:flex;align-items:center;gap:10px;">
+                  <div class="prod-icon">${getProductIcon(p.name_ar, p.category)}</div>
+                  <div>
+                    <strong>${p.name_ar}</strong>
+                    <div class="meta">${pTypes || p.category} • ${cleanUnitName(p.unit)}</div>
+                  </div>
+                </div>
+                <button class="btn btn-primary" onclick="selectSuggestion('${p.name_ar.replace(/'/g, "\\'")}');switchView('search');">عرض الأسعار</button>
+              </div>`;
+          }).join("")
+        : `<div class="card notice">لا توجد منتجات ضمن هذا التصنيف حالياً.</div>`;
     }
 
     function addToCart(offerId) {
@@ -1793,8 +1999,9 @@
         const subtotal = Math.round(items.reduce((s, i) => s + i.price * i.qty, 0));
         grand += subtotal;
 
-        const pref = state.merchantPrefs[mid] || { mode: "pickup", note: "" };
+        const pref = state.merchantPrefs[mid] || { mode: "pickup", note: "", ask: "" };
         const safeNote = String(pref.note || "").replace(/"/g, "&quot;");
+        const safeAsk = String(pref.ask || "").replace(/"/g, "&quot;");
 
         html += `
           <div class="merchant-group">
@@ -1827,11 +2034,20 @@
                   🛵 توصيل
                 </button>
               </div>
+              <input
+                type="text"
+                class="merchant-note-input"
+                style="min-height:auto;"
+                placeholder="اسأل المحل عن سلعة غير موجودة في التطبيق (اختياري)..."
+                value="${safeAsk}"
+                oninput="setMerchantPref('${mid}', 'ask', this.value)"
+              />
               <textarea
                 class="merchant-note-input"
-                placeholder="ملاحظات خاصة بهذا المتجر (اختياري)..."
+                placeholder="مثال: تقطيع اللحم ناعم، اختيار موز غير مستوٍ تماماً، أو وقت التوصيل المناسب..."
                 oninput="setMerchantPref('${mid}', 'note', this.value)"
               >${safeNote}</textarea>
+              <div class="meta" style="font-size:0.75rem;margin-top:-2px;">تُرفق الملاحظات والاستفسار تلقائياً ضمن رسالة واتساب الخاصة بهذا المحل.</div>
             </div>
 
             <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;gap:8px;flex-wrap:wrap;">
@@ -1850,9 +2066,10 @@
       if (!items.length) return;
       const first = items[0];
       const subtotal = Math.round(items.reduce((s, i) => s + i.price * i.qty, 0));
-      const pref = state.merchantPrefs[merchantId] || { mode: "pickup", note: "" };
+      const pref = state.merchantPrefs[merchantId] || { mode: "pickup", note: "", ask: "" };
       const modeText = pref.mode === "delivery" ? "توصيل" : "استلام باليد";
       const noteText = String(pref.note || "").trim();
+      const askText = String(pref.ask || "").trim();
 
       const lines = items.map(i =>
         `• ${i.product_name}: ${formatQtyWithUnit(i.qty, i.unit)} (${Math.round(i.price * i.qty).toLocaleString("ar-SY")} ل.س)`
@@ -1864,7 +2081,7 @@
 
 ${lines}
 
-طريقة الاستلام: ${modeText}${noteText ? `\nملاحظات: ${noteText}` : ""}
+طريقة الاستلام: ${modeText}${noteText ? `\nملاحظات: ${noteText}` : ""}${askText ? `\n\nاستفسار عن سلع غير مدرجة:\nهل يتوفر لديكم (${askText})؟ وبكم؟` : ""}
 
 المجموع التقريبي: ${subtotal.toLocaleString("ar-SY")} ل.س
 هل البضاعة متوفرة حالياً بهذا السعر؟`;
@@ -1917,11 +2134,48 @@ ${lines}
       }).catch(() => {});
     }
 
-    function populateMerchantProducts() {
+    // بوابة التاجر
+    function populateMerchantProducts(allowedList) {
       const sel = document.getElementById("mProductSelect");
-      sel.innerHTML = state.products.map(p =>
-        `<option value="${p.product_id}">${getProductIcon(p.name_ar, p.category)} ${p.name_ar} (${cleanUnitName(p.unit)})</option>`
-      ).join("");
+      let list = [];
+      if (Array.isArray(allowedList) && allowedList.length > 0) {
+        list = allowedList;
+      } else if (state.merchantData && state.merchantData.merchant) {
+        const mType = state.merchantData.merchant.store_type || "supermarket";
+        list = state.products.filter(p => {
+          const types = normalizeStoreTypes(p.store_types);
+          return types.length === 0 || types.includes(mType);
+        });
+      } else {
+        list = state.products;
+      }
+
+      const optionsHtml = list.length
+        ? list.map(p =>
+            `<option value="${p.product_id}">${getProductIcon(p.name_ar, p.category)} ${p.name_ar} (${cleanUnitName(p.unit)})</option>`
+          ).join("")
+        : "";
+      sel.innerHTML = optionsHtml + `<option value="__NEW__">➕ منتج غير موجود (إرسال طلب إضافة)</option>`;
+      onMerchantProductChange();
+    }
+
+    function onMerchantProductChange() {
+      const sel = document.getElementById("mProductSelect");
+      const reqBox = document.getElementById("newProductRequestBox");
+      const isNew = sel && sel.value === "__NEW__";
+      if (reqBox) reqBox.classList.toggle("hidden", !isNew);
+      const priceInput = document.getElementById("mPriceInput");
+      const variantSel = document.getElementById("mVariantSelect");
+      const submitBtn = document.querySelector("#merchantFormCard button.btn-primary");
+      if (priceInput && priceInput.closest(".form-field")) {
+        priceInput.closest(".form-field").classList.toggle("hidden", isNew);
+      }
+      if (variantSel && variantSel.closest(".form-field")) {
+        variantSel.closest(".form-field").classList.toggle("hidden", isNew);
+      }
+      if (submitBtn) {
+        submitBtn.textContent = isNew ? "إرسال طلب إضافة المنتج للمراجعة" : "حفظ ونشر";
+      }
     }
 
     function switchMerchantTab(tab) {
@@ -1946,6 +2200,7 @@ ${lines}
         state.merchantCode = code;
         state.merchantData = data;
         sessionStorage.setItem("soom_m_code", code);
+        populateMerchantProducts(data.allowed_products);
         renderMerchantPanel();
       } catch (e) {
         showToast("تعذر الدخول الآن");
@@ -1960,62 +2215,182 @@ ${lines}
       document.getElementById("merchantLoginCard").classList.remove("hidden");
     }
 
+    function updateDeltaPill(id, val, suffix = "جديد") {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (val > 0) {
+        el.textContent = `+${val} ${suffix}`;
+        el.classList.remove("hidden");
+      } else {
+        el.classList.add("hidden");
+      }
+    }
+
     function renderMerchantPanel() {
       const d = state.merchantData;
       if (!d) return;
       document.getElementById("merchantLoginCard").classList.add("hidden");
       document.getElementById("merchantPanel").classList.remove("hidden");
+
+      const mTypeMeta = getStoreTypeMeta(d.merchant.store_type);
       document.getElementById("mName").textContent = d.merchant.merchant_name;
+      document.getElementById("mStoreTypeBadge").textContent = `${mTypeMeta.icon} ${mTypeMeta.label}`;
       document.getElementById("mLoc").textContent = `${d.merchant.governorate} — ${d.merchant.neighborhood}`;
 
       const offers = d.offers || [];
-      document.getElementById("mViews").textContent = offers.reduce((s, o) => s + (o.views || 0), 0);
-      document.getElementById("mConfirms").textContent = offers.reduce((s, o) => s + (o.confirm || 0), 0);
-      document.getElementById("mMismatches").textContent = offers.reduce((s, o) => s + (o.mismatch || 0), 0);
+      const totalViews = offers.reduce((s, o) => s + (o.views || 0), 0);
+      const totalConfirms = offers.reduce((s, o) => s + (o.confirm || 0), 0);
+      const totalMismatches = offers.reduce((s, o) => s + (o.mismatch || 0), 0);
+      const totalSoldOut = offers.reduce((s, o) => s + (o.sold_out || 0), 0);
+
+      document.getElementById("mViews").textContent = totalViews;
+      document.getElementById("mConfirms").textContent = totalConfirms;
+      document.getElementById("mMismatches").textContent = totalMismatches;
+
+      // مقارنة التفاعل مع آخر زيارة محفوظة للبائع
+      const snapKey = `soom_merchant_eng_${d.merchant.merchant_id}`;
+      let prevSnap = null;
+      try { prevSnap = JSON.parse(localStorage.getItem(snapKey) || "null"); } catch (e) {}
+
+      const dViews = prevSnap ? Math.max(0, totalViews - (prevSnap.totalViews || 0)) : 0;
+      const dConfirms = prevSnap ? Math.max(0, totalConfirms - (prevSnap.totalConfirms || 0)) : 0;
+      const dMismatches = prevSnap ? Math.max(0, totalMismatches - (prevSnap.totalMismatches || 0)) : 0;
+      const totalDelta = dViews + dConfirms + dMismatches;
+
+      updateDeltaPill("mViewsDelta", dViews, "مشاهدة");
+      updateDeltaPill("mConfirmsDelta", dConfirms, "تأكيد");
+      updateDeltaPill("mMismatchesDelta", dMismatches, "بلاغ");
+
+      const banner = document.getElementById("mEngagementBanner");
+      if (totalDelta > 0) {
+        banner.innerHTML = `<span>⚡</span><span>زاد تفاعل الزبائن منذ آخر دخولك: <strong>+${dViews}</strong> مشاهدة، <strong>+${dConfirms}</strong> تأكيد${dMismatches > 0 ? `، <strong>+${dMismatches}</strong> بلاغ مختلف` : ""}.</span>`;
+        banner.classList.remove("hidden");
+      } else if ((totalViews + totalConfirms) >= 5) {
+        banner.innerHTML = `<span>🔥</span><span>إقبال مميز على عروضك: <strong>${totalViews}</strong> مشاهدة و<strong>${totalConfirms}</strong> تأكيد${totalSoldOut > 0 ? ` (${totalSoldOut} بلاغ نفاد)` : ""}.</span>`;
+        banner.classList.remove("hidden");
+      } else {
+        banner.classList.add("hidden");
+      }
+
+      const prevOfferMap = (prevSnap && prevSnap.offers) ? prevSnap.offers : {};
+      const nextOfferMap = {};
 
       document.getElementById("merchantOffersList").innerHTML = offers.length
         ? offers.map(o => {
             const p = state.products.find(x => x.product_id === o.product_id);
             const pname = p ? p.name_ar : o.product_id;
             const isHidden = state.hiddenOfferIds.includes(o.offer_id);
-            return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-top:1px dashed var(--border);">
+            const v = Number(o.views) || 0;
+            const c = Number(o.confirm) || 0;
+            const mm = Number(o.mismatch) || 0;
+            const so = Number(o.sold_out) || 0;
+            const score = v + (c * 3) + (mm * 2) + (so * 2);
+
+            const po = prevOfferMap[o.offer_id] || null;
+            const oDelta = po ? Math.max(0, (v - po.v) + (c - po.c) + (mm - po.mm) + (so - po.so)) : 0;
+            nextOfferMap[o.offer_id] = { v, c, mm, so };
+
+            let badges = "";
+            if (oDelta > 0) badges += `<span class="eng-badge eng-new">⚡ +${oDelta} تفاعل جديد</span>`;
+            if (score >= 6) badges += `<span class="eng-badge eng-hot">🔥 إقبال مرتفع</span>`;
+            if (mm > 0 || so > 0) badges += `<span class="eng-badge eng-warn">⚠️ راجع السعر/التوفر</span>`;
+
+            return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-top:1px dashed var(--border);">
               <div style="display:flex;align-items:center;gap:8px;">
                 <div class="prod-icon" style="width:30px;height:30px;font-size:1.05rem;">${getProductIcon(pname, p ? p.category : '')}</div>
                 <div>
                   <strong>${pname}</strong> — ${Number(o.price).toLocaleString("ar-SY")} ل.س
                   ${o.variant_tag ? `<span class="variant-tag">${o.variant_tag}</span>` : ""}
-                  <div class="meta">الحالة: ${isHidden ? 'تم الإخفاء (نفدت)' : o.status} • مشاهدات: ${o.views} • تأكيدات: ${o.confirm}</div>
+                  <div style="margin-top:3px;display:flex;flex-wrap:wrap;gap:4px;">${badges}</div>
+                  <div class="meta">الحالة: ${isHidden ? 'تم الإخفاء (نفدت)' : o.status} • مشاهدات: ${v} • تأكيدات: ${c} • مختلف: ${mm}</div>
                 </div>
               </div>
               ${!isHidden ? `<button class="btn btn-danger" onclick="markOfferSoldOut('${o.offer_id}')">نفدت / إزالة</button>` : ""}
             </div>`;
           }).join("")
         : `<div class="meta">لا توجد عروض مسجلة بعد.</div>`;
+
+      // حفظ اللقطة الحالية لمقارنتها في الزيارة القادمة
+      localStorage.setItem(snapKey, JSON.stringify({
+        totalViews,
+        totalConfirms,
+        totalMismatches,
+        totalSoldOut,
+        offers: nextOfferMap,
+        savedAt: new Date().toISOString()
+      }));
     }
 
     async function saveMerchantOffer() {
       const product_id = document.getElementById("mProductSelect").value;
+      if (product_id === "__NEW__") {
+        const name_ar = (document.getElementById("mNewProductName").value || "").trim();
+        const unit = document.getElementById("mNewProductUnit").value || "كيلو";
+        const note = (document.getElementById("mNewProductNote").value || "").trim();
+        if (!name_ar) return showToast("اكتب اسم المنتج المقترح أولاً");
+        const store_type = (state.merchantData && state.merchantData.merchant && state.merchantData.merchant.store_type) || "supermarket";
+        const payload = {
+          action: "merchant_request_product",
+          access_code: state.merchantCode,
+          name_ar,
+          unit,
+          note,
+          store_type
+        };
+        try {
+          const res = await fetch(API_URL, { method: "POST", body: JSON.stringify(payload) });
+          const data = await res.json();
+          if (!data.ok) return showToast(data.error || "تعذر إرسال الطلب");
+        } catch (e) {
+          fetch(API_URL, { method: "POST", mode: "no-cors", body: JSON.stringify(payload) }).catch(() => {});
+        }
+        document.getElementById("mNewProductName").value = "";
+        document.getElementById("mNewProductNote").value = "";
+        showToast("تم إرسال طلب إضافة المنتج للمراجعة");
+        return;
+      }
+
       const price = Number(document.getElementById("mPriceInput").value);
       const variant_tag = document.getElementById("mVariantSelect").value;
       const is_deal = state.merchantTab === "deal";
 
+      if (!product_id) return showToast("اختر سلعة متاحة لتخصص المحل");
       if (!price || price <= 0) return showToast("أدخل سعراً صحيحاً");
       if (!variant_tag) return showToast("يجب اختيار الحالة/النوع قبل الحفظ");
 
-      await fetch(API_URL, {
-        method: "POST",
-        mode: "no-cors",
-        body: JSON.stringify({
-          action: "merchant_save_offer",
-          access_code: state.merchantCode,
-          product_id, price, variant_tag, is_deal
-        })
-      });
-
-      document.getElementById("mPriceInput").value = "";
-      document.getElementById("mVariantSelect").value = "";
-      showToast(is_deal ? "تم إرسال العرض للموافقة" : "تم نشر سعر السلعة");
-      setTimeout(() => { merchantLogin(state.merchantCode); loadBootstrap(); }, 1200);
+      try {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          body: JSON.stringify({
+            action: "merchant_save_offer",
+            access_code: state.merchantCode,
+            product_id, price, variant_tag, is_deal
+          })
+        });
+        const data = await res.json();
+        if (!data.ok) {
+          return showToast(data.error || "تعذر حفظ العرض");
+        }
+        document.getElementById("mPriceInput").value = "";
+        document.getElementById("mVariantSelect").value = "";
+        showToast(is_deal ? "تم إرسال العرض للموافقة" : "تم نشر سعر السلعة");
+        setTimeout(() => { merchantLogin(state.merchantCode); loadBootstrap(); }, 600);
+      } catch (e) {
+        // fallback للاتصال إذا كان السيرفر لا يعيد CORS
+        fetch(API_URL, {
+          method: "POST",
+          mode: "no-cors",
+          body: JSON.stringify({
+            action: "merchant_save_offer",
+            access_code: state.merchantCode,
+            product_id, price, variant_tag, is_deal
+          })
+        }).catch(() => {});
+        document.getElementById("mPriceInput").value = "";
+        document.getElementById("mVariantSelect").value = "";
+        showToast(is_deal ? "تم إرسال العرض للموافقة" : "تم نشر سعر السلعة");
+        setTimeout(() => { merchantLogin(state.merchantCode); loadBootstrap(); }, 1200);
+      }
     }
 
     function markOfferSoldOut(offerId) {
