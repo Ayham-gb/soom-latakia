@@ -1095,7 +1095,7 @@
     }
     .inline-edit-row {
       display: grid;
-      grid-template-columns: minmax(110px, 140px) minmax(130px, 1fr) auto;
+      grid-template-columns: minmax(100px, 125px) minmax(105px, 130px) minmax(115px, 1fr) auto;
       gap: 8px;
       align-items: center;
       margin-top: 4px;
@@ -1343,9 +1343,9 @@
               <label>السعر (ل.س) <span class="req">*</span></label>
               <input id="mPriceInput" type="number" min="1" placeholder="مثال: 15000" />
             </div>
-                        <div class="form-field">
+            <div class="form-field">
               <label>طريقة البيع / الوحدة</label>
-              <select id="mUnitSelect">
+              <select id="mUnitSelect" onchange="populateMerchantProducts()">
                 <option value="">افتراضي المنتج</option>
                 <optgroup label="الوزن">
                   <option value="كيلو">كيلو (بالوزن)</option>
@@ -1383,12 +1383,6 @@
                   <option value="نصف لتر">نصف لتر</option>
                   <option value="مل">مل</option>
                 </optgroup>
-              </select>
-            </div>
-            <div class="form-field">
-              <label>الحالة / النوع (إلزامي) <span class="req">*</span></label>
-              <select id="mVariantSelect">
-                ...
               </select>
             </div>
             <div class="form-field">
@@ -2041,7 +2035,8 @@
 
       const dedupByMerchantProd = new Map();
       hoodOffers.forEach(o => {
-        const k = `${String(o.merchant_id || "").trim()}__${String(o.product_id || "").trim()}`;
+        const unitKey = cleanUnitName(o.unit_label || o.unit || "").toLowerCase();
+        const k = `${String(o.merchant_id || "").trim()}__${String(o.product_id || "").trim()}__${unitKey}`;
         const prev = dedupByMerchantProd.get(k);
         if (!prev || new Date(o.updated_at || 0) >= new Date(prev.updated_at || 0)) {
           dedupByMerchantProd.set(k, o);
@@ -2580,18 +2575,20 @@ ${lines}
         list = state.products;
       }
 
-      const ownedIds = new Set(
-        ((state.merchantData && state.merchantData.offers) || [])
-          .map(o => String(o.product_id || "").trim())
-          .filter(Boolean)
-      );
+      const selectedUnitEl = document.getElementById("mUnitSelect");
+      const chosenUnitVal = selectedUnitEl ? String(selectedUnitEl.value || "").trim() : "";
+      const existingOffers = (state.merchantData && state.merchantData.offers) || [];
       let firstAvailableId = "";
       const optionsHtml = list.length
         ? list.map(p => {
             const pid = String(p.product_id || "").trim();
-            const isOwned = ownedIds.has(pid);
+            const effectiveUnit = cleanUnitName(chosenUnitVal || p.unit).toLowerCase();
+            const isOwned = existingOffers.some(o =>
+              String(o.product_id || "").trim() === pid &&
+              cleanUnitName(o.unit_label || o.unit || p.unit).toLowerCase() === effectiveUnit
+            );
             if (!isOwned && !firstAvailableId) firstAvailableId = pid;
-            return `<option value="${pid}" ${isOwned ? "disabled" : ""}>${getProductIcon(p.name_ar, p.category)} ${p.name_ar} (${cleanUnitName(p.unit)})${isOwned ? " — مضاف مسبقاً" : ""}</option>`;
+            return `<option value="${pid}" ${isOwned ? "disabled" : ""}>${getProductIcon(p.name_ar, p.category)} ${p.name_ar} (${cleanUnitName(p.unit)})${isOwned ? " — مضاف بهذه الوحدة" : ""}</option>`;
           }).join("")
         : "";
       sel.innerHTML = optionsHtml + `<option value="__NEW__">➕ منتج غير موجود (إرسال طلب إضافة)</option>`;
@@ -2788,12 +2785,20 @@ ${lines}
             ${varOptions.map(opt => `<option value="${opt}" ${opt === curVar ? "selected" : ""}>${opt}</option>`).join("")}
           </select>`;
 
+          const UNITS = ["", "كيلو", "نصف كيلو", "ربع كيلو", "أوقية", "غرام", "كغ", "كيس", "عبوة", "علبة", "مرطبان", "قنينة", "كالون", "بيدون", "ظرف", "باكيت", "حبة", "قطعة", "ربطة", "باقة", "دزينة", "كرتونة", "صندوق", "سطل", "صحن", "فروج كامل", "لتر", "نصف لتر", "مل"];
+          const curUnit = String(o.unit_label || "").trim();
+          const unitOptions = UNITS.includes(curUnit) ? UNITS : [curUnit, ...UNITS];
+          const unitSelectHtml = `<select class="inline-variant-select" id="editUnit_${o.offer_id}" aria-label="طريقة البيع">
+            ${unitOptions.map(u => `<option value="${u}" ${u === curUnit ? "selected" : ""}>${u || "افتراضي المنتج"}</option>`).join("")}
+          </select>`;
+          const displayUnit = cleanUnitName(o.unit_label || o.unit || (p ? p.unit : ""));
+
           return `<div class="merchant-offer-card">
             <div class="merchant-offer-head">
               <div style="display:flex;align-items:center;gap:8px;">
                 <div class="prod-icon" style="width:32px;height:32px;font-size:1.05rem;">${getProductIcon(pname, p ? p.category : '')}</div>
                 <div>
-                  <strong>${pname}</strong> — ${Number(o.price).toLocaleString("ar-SY")} ل.س
+                  <strong>${pname}</strong> — ${Number(o.price).toLocaleString("ar-SY")} ل.س <span class="unit-tag">/ ${displayUnit}</span>
                   ${o.variant_tag ? `<span class="variant-tag">${o.variant_tag}</span>` : ""}
                   <div style="margin-top:4px;display:flex;flex-wrap:wrap;gap:4px;">${badges}</div>
                   <div class="meta">مشاهدات: ${v} • تأكيدات: ${c} • مختلف: ${mm}</div>
@@ -2803,8 +2808,9 @@ ${lines}
             </div>
             <div class="inline-edit-row">
               <input type="number" min="1" class="inline-price-input" id="editPrice_${o.offer_id}" value="${Number(o.price) || ''}" placeholder="السعر الجديد" />
+              ${unitSelectHtml}
               ${varSelectHtml}
-              <button type="button" class="btn btn-primary" onclick="updateOfferInline('${o.offer_id}', '${o.product_id}', document.getElementById('editVar_${o.offer_id}').value, ${Boolean(o.is_deal)})">حفظ وتجديد 24س</button>
+              <button type="button" class="btn btn-primary" onclick="updateOfferInline('${o.offer_id}', '${o.product_id}', document.getElementById('editVar_${o.offer_id}').value, ${Boolean(o.is_deal)}, document.getElementById('editUnit_${o.offer_id}').value)">حفظ وتجديد 24س</button>
             </div>
           </div>`;
         }).join("");
@@ -2875,10 +2881,15 @@ ${lines}
       if (!price || price <= 0) return showToast("أدخل سعراً صحيحاً");
       if (!variant_tag) return showToast("يجب اختيار الحالة/النوع قبل الحفظ");
 
-      const alreadyOwned = ((state.merchantData && state.merchantData.offers) || [])
-        .some(o => String(o.product_id || "").trim() === String(product_id || "").trim());
+      const chosenUnit = (document.getElementById("mUnitSelect") && document.getElementById("mUnitSelect").value) || "";
+      const prodObj = state.products.find(p => String(p.product_id || "").trim() === String(product_id || "").trim());
+      const effectiveChosenUnit = cleanUnitName(chosenUnit || (prodObj ? prodObj.unit : "")).toLowerCase();
+      const alreadyOwned = ((state.merchantData && state.merchantData.offers) || []).some(o =>
+        String(o.product_id || "").trim() === String(product_id || "").trim() &&
+        cleanUnitName(o.unit_label || o.unit || (prodObj ? prodObj.unit : "")).toLowerCase() === effectiveChosenUnit
+      );
       if (alreadyOwned) {
-        return showToast("هذه السلعة مضافة مسبقاً؛ عدّل سعرها من القائمة ثم اضغط حفظ وتجديد 24س");
+        return showToast("هذه السلعة مضافة مسبقاً بنفس الوحدة؛ عدّلها من القائمة أو اختر وحدة أخرى");
       }
 
       try {
@@ -2911,11 +2922,13 @@ ${lines}
       localStorage.setItem("soom_hidden_offers", JSON.stringify(state.hiddenOfferIds));
     }
 
-    async function updateOfferInline(offerId, productId, variantTag, isDeal) {
+    async function updateOfferInline(offerId, productId, variantTag, isDeal, unitLabel = "") {
       const inp = document.getElementById("editPrice_" + offerId);
       const varSel = document.getElementById("editVar_" + offerId);
+      const unitSel = document.getElementById("editUnit_" + offerId);
       const price = Number(inp && inp.value);
       const chosenVariant = (varSel && varSel.value) ? varSel.value : (variantTag || "عادي");
+      const chosenUnit = unitSel ? unitSel.value : unitLabel;
       if (!price || price <= 0) return showToast("أدخل سعراً صحيحاً");
       const payload = {
         action: "merchant_update_offer",
@@ -2924,6 +2937,7 @@ ${lines}
         product_id: productId,
         price,
         variant_tag: chosenVariant,
+        unit_label: chosenUnit,
         is_deal: Boolean(isDeal)
       };
       let updatedOk = false;
@@ -2942,6 +2956,7 @@ ${lines}
         if (existingOffer) {
           existingOffer.price = price;
           existingOffer.variant_tag = chosenVariant;
+          existingOffer.unit_label = chosenUnit;
           existingOffer.updated_at = nowIso;
           existingOffer.status = "active";
         }
@@ -2950,6 +2965,7 @@ ${lines}
           if (mOffer) {
             mOffer.price = price;
             mOffer.variant_tag = chosenVariant;
+            mOffer.unit_label = chosenUnit;
             mOffer.updated_at = nowIso;
             mOffer.status = "active";
           }
