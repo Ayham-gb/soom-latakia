@@ -1984,10 +1984,14 @@
 
       if (!grouped.size) {
         const cleanQ = (q || "").trim();
-        const hoodMerchants = state.merchants.filter(m =>
-          (m.governorate || "اللاذقية") === state.gov &&
-          (!state.hood || m.neighborhood === state.hood)
-        );
+        const hoodMerchants = state.merchants.filter(m => {
+          const sameLoc =
+            (m.governorate || "اللاذقية") === state.gov &&
+            (!state.hood || m.neighborhood === state.hood);
+          if (!sameLoc) return false;
+          if (!state.selectedStoreType || state.selectedStoreType === "all") return true;
+          return String(m.store_type || "supermarket").trim().toLowerCase() === state.selectedStoreType;
+        });
         const askButtons = hoodMerchants.slice(0, 4).map(m => {
           const phone = String(m.whatsapp || "").replace(/\D/g, "");
           const askMsg = `مرحباً ${m.merchant_name}،\nهل تتوفر لديكم سلعة (${cleanQ || "سلعة غير مدرجة"}) اليوم؟ وبكم؟\n(عبر تطبيق سُوم - حي ${m.neighborhood || state.hood})`;
@@ -1996,12 +2000,17 @@
           return `<a class="btn" href="${href}" target="_blank" rel="noopener" style="text-decoration:none;justify-content:center;">${meta.icon} اسأل ${m.merchant_name}</a>`;
         }).join("");
 
+        const selectedTypeMeta = getStoreTypeMeta(state.selectedStoreType);
+        const emptyHint = hoodMerchants.length
+          ? `لم تجد ${cleanQ ? `«${cleanQ}»` : "السلعة"} في القائمة؟ اسأل محلات ${state.selectedStoreType !== "all" ? selectedTypeMeta.label : "الحي"} مباشرة عبر واتساب:`
+          : `لا يوجد محل ${state.selectedStoreType !== "all" ? `(${selectedTypeMeta.label})` : ""} مسجّل في ${state.hood || "هذا الحي"} حالياً.`;
+
         list.innerHTML = `
           <div class="card" style="text-align:center;">
             <div style="font-weight:800;margin-bottom:6px;">لا توجد عروض مطابقة في ${state.hood || "هذا الحي"} حالياً</div>
-            <div class="meta" style="margin-bottom:10px;">لم تجد ${cleanQ ? `«${cleanQ}»` : "السلعة"} في القائمة؟ اسأل محلات الحي مباشرة عبر واتساب:</div>
+            <div class="meta" style="margin-bottom:10px;">${emptyHint}</div>
             <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;">
-              ${askButtons || `<span class="meta">لا توجد محلات مسجلة في هذا الحي بعد.</span>`}
+              ${askButtons || `<button type="button" class="btn btn-primary" onclick="openAskStoreModal('${cleanQ.replace(/'/g, "\\'")}', '${state.selectedStoreType}')">💬 فتح نافذة سؤال المحلات</button>`}
             </div>
           </div>`;
         return;
