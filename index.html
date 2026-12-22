@@ -1344,6 +1344,19 @@
               <input id="mPriceInput" type="number" min="1" placeholder="مثال: 15000" />
             </div>
             <div class="form-field">
+              <label>طريقة البيع / الوحدة</label>
+              <select id="mUnitSelect">
+                <option value="">افتراضي المنتج</option>
+                <option value="كيلو">كيلو (بالوزن)</option>
+                <option value="كيس">كيس</option>
+                <option value="عبوة">عبوة</option>
+                <option value="علبة">علبة</option>
+                <option value="ربطة">ربطة</option>
+                <option value="حبة">حبة</option>
+                <option value="لتر">لتر</option>
+              </select>
+            </div>
+            <div class="form-field">
               <label>الحالة / النوع (إلزامي) <span class="req">*</span></label>
               <select id="mVariantSelect">
                 <option value="">-- اختر الحالة --</option>
@@ -1537,40 +1550,71 @@
     function getProductIcon(name, category = "") {
       const n = String(name || "").toLowerCase();
       const s = (n + " " + String(category || "")).toLowerCase();
-      if (n.includes("كعك") || n.includes("معمول") || n.includes("بسكويت") || n.includes("كرواسون")) return "🥐";
-      if (n.includes("دواء غسيل") || n.includes("مسحوق غسيل") || n.includes("سائل جلي") || n.includes("كلور") || n.includes("منظف") || n.includes("صابون")) return "🧴";
-      if (n.includes("لبنة")) return "🫙";
-      if (s.includes("بيض")) return "🥚";
-      if (s.includes("بندورة") || s.includes("طماطم")) return "🍅";
-      if (s.includes("بطاطا") || s.includes("بطاطس")) return "🥔";
-      if (s.includes("خيار")) return "🥒";
-      if (s.includes("بصل")) return "🧅";
-      if (s.includes("ثوم")) return "🧄";
-      if (s.includes("ليمون") || s.includes("حامض")) return "🍋";
-      if (s.includes("تفاح")) return "🍎";
-      if (s.includes("موز")) return "🍌";
-      if (s.includes("برتقال")) return "🍊";
-      if (s.includes("فليفلة") || s.includes("فلفل")) return "🫑";
-      if (s.includes("باذنجان")) return "🍆";
-      if (s.includes("جزر")) return "🥕";
-      if (s.includes("خس") || s.includes("بقدونس") || s.includes("نعناع") || s.includes("خضار")) return "🥬";
-      if (s.includes("فروج") || s.includes("دجاج") || s.includes("شاورما")) return "🍗";
-      if (s.includes("لحم") || s.includes("خروف") || s.includes("عجل")) return "🥩";
-      if (s.includes("سمك")) return "🐟";
-      if (s.includes("حليب") || s.includes("لبن")) return "🥛";
-      if (s.includes("جبن") || s.includes("قشقوان")) return "🧀";
-      if (s.includes("زبدة") || s.includes("سمن")) return "🧈";
-      if (s.includes("زيت")) return "🫗";
-      if (s.includes("خبز") || s.includes("صمون") || s.includes("طحين") || s.includes("دقيق")) return "🍞";
-      if (s.includes("رز") || s.includes("أرز") || s.includes("برغل") || s.includes("عدس") || s.includes("فول") || s.includes("حمص")) return "🌾";
-      if (s.includes("سكر")) return "🍬";
-      if (s.includes("ملح")) return "🧂";
-      if (s.includes("شاي")) return "🍵";
-      if (s.includes("قهوة") || s.includes("نسكافيه") || s.includes("متة")) return "☕";
-      if (s.includes("معكرونة") || s.includes("سباغيتي")) return "🍝";
-      if (s.includes("تونة") || s.includes("سردين") || s.includes("معلب")) return "🥫";
-      if (s.includes("مياه") || s.includes("ماء") || s.includes("عصير")) return "💧";
-      if (s.includes("محارم")) return "🧻";
+
+      // السكر الأبيض (بعيداً عن البيض)
+      if (n.includes("سكر")) return "🧊";
+      // الطحين / الدقيق
+      if (n.includes("طحين") || n.includes("دقيق")) return "🌾";
+      // الحبوب والبقوليات والرز
+      if (n.includes("رز") || n.includes("أرز")) return "🍚";
+      if (n.includes("برغل")) return "🥣";
+      if (n.includes("عدس")) return "🫘";
+      if (n.includes("حمص")) return "🧆";
+      if (n.includes("فاصولياء") || n.includes("فاصوليا")) return "🫛";
+      if (n.includes("شعيرية") || n.includes("معكرونة") || n.includes("سباغيتي")) return "🍜";
+      if (n.includes("حب") || n.includes("فول")) return "🥜";
+
+      // الألبان والجبنة واللبنة
+      if (n.includes("لبنة")) return "🍶";
+      if (n.includes("لبن") || n.includes("رائب")) return "🥛";
+      if (n.includes("جبن") || n.includes("جبنة") || n.includes("قشقوان")) return "🧀";
+      if (n.includes("حليب")) return "🍼";
+      if (n.includes("زبدة") || n.includes("سمن")) return "🧈";
+      if (n.includes("بيض")) return "🥚";
+
+      // اللحوم والدواجن
+      if (n.includes("فروج") || n.includes("دجاج") || n.includes("شاورما")) return "🐔";
+      if (n.includes("لحم") || n.includes("خروف") || n.includes("عجل")) return "🥩";
+      if (n.includes("سمك")) return "🐟";
+
+      // المعلبات ورب البندورة
+      if (n.includes("رب البندورة") || n.includes("معجون الطماطم") || n.includes("صلصة")) return "🫙";
+      if (n.includes("تونة") || n.includes("سردين") || n.includes("معلب")) return "🥫";
+
+      // الخضار والفواكه
+      if (n.includes("كوسا")) return "🥒";
+      if (n.includes("بندورة") || n.includes("طماطم")) return "🍅";
+      if (n.includes("بطاطا") || n.includes("بطاطس")) return "🥔";
+      if (n.includes("خيار")) return "🥗";
+      if (n.includes("بصل")) return "🧅";
+      if (n.includes("ثوم")) return "🧄";
+      if (n.includes("ليمون") || n.includes("حامض")) return "🍋";
+      if (n.includes("تفاح")) return "🍎";
+      if (n.includes("موز")) return "🍌";
+      if (n.includes("برتقال")) return "🍊";
+      if (n.includes("فليفلة") || n.includes("فلفل")) return "🫑";
+      if (n.includes("باذنجان")) return "🍆";
+      if (n.includes("جزر")) return "🥕";
+      if (n.includes("خس") || n.includes("بقدونس") || n.includes("نعناع")) return "🥬";
+
+      // المخبوزات والكعك
+      if (n.includes("كعك") || n.includes("معمول") || n.includes("بسكويت")) return "🍪";
+      if (n.includes("صمون")) return "🥖";
+      if (n.includes("خبز") || n.includes("توست")) return "🍞";
+      if (n.includes("كرواسون")) return "🥐";
+
+      // المشروبات
+      if (n.includes("شاي")) return "🫖";
+      if (n.includes("قهوة") || n.includes("نسكافيه") || n.includes("متة")) return "☕";
+      if (n.includes("مياه") || n.includes("ماء") || n.includes("عصير")) return "💧";
+
+      // المنظفات والمحارم
+      if (n.includes("سائل جلي") || n.includes("جلي")) return "🫧";
+      if (n.includes("مسحوق غسيل") || n.includes("دواء غسيل")) return "🧺";
+      if (n.includes("كلور") || n.includes("معقم")) return "🧪";
+      if (n.includes("منظف") || n.includes("صابون")) return "🧼";
+      if (n.includes("محارم")) return "🧻";
+
       if (s.includes("فواكه")) return "🍇";
       return "🛍️";
     }
@@ -1984,13 +2028,31 @@
 
       if (!grouped.size) {
         const cleanQ = (q || "").trim();
+        const cleanQNorm = (q || "").trim().toLowerCase();
+        const matchedProduct = state.products.find(p =>
+          cleanQNorm && (
+            String(p.name_ar || "").toLowerCase().includes(cleanQNorm) ||
+            state.aliases.some(a =>
+              a.product_id === p.product_id &&
+              String(a.alias || "").toLowerCase().includes(cleanQNorm)
+            )
+          )
+        );
+        const productStoreTypes = matchedProduct ? normalizeStoreTypes(matchedProduct.store_types) : [];
+
         const hoodMerchants = state.merchants.filter(m => {
           const sameLoc =
             (m.governorate || "اللاذقية") === state.gov &&
             (!state.hood || m.neighborhood === state.hood);
           if (!sameLoc) return false;
-          if (!state.selectedStoreType || state.selectedStoreType === "all") return true;
-          return String(m.store_type || "supermarket").trim().toLowerCase() === state.selectedStoreType;
+          const mType = String(m.store_type || "supermarket").trim().toLowerCase();
+          if (state.selectedStoreType && state.selectedStoreType !== "all") {
+            return mType === state.selectedStoreType;
+          }
+          if (productStoreTypes.length > 0) {
+            return productStoreTypes.includes(mType);
+          }
+          return true;
         });
         const askButtons = hoodMerchants.slice(0, 4).map(m => {
           const phone = String(m.whatsapp || "").replace(/\D/g, "");
@@ -2000,17 +2062,21 @@
           return `<a class="btn" href="${href}" target="_blank" rel="noopener" style="text-decoration:none;justify-content:center;">${meta.icon} اسأل ${m.merchant_name}</a>`;
         }).join("");
 
-        const selectedTypeMeta = getStoreTypeMeta(state.selectedStoreType);
-        const emptyHint = hoodMerchants.length
-          ? `لم تجد ${cleanQ ? `«${cleanQ}»` : "السلعة"} في القائمة؟ اسأل محلات ${state.selectedStoreType !== "all" ? selectedTypeMeta.label : "الحي"} مباشرة عبر واتساب:`
-          : `لا يوجد محل ${state.selectedStoreType !== "all" ? `(${selectedTypeMeta.label})` : ""} مسجّل في ${state.hood || "هذا الحي"} حالياً.`;
+        const activeFilterLabel = state.selectedStoreType !== "all"
+          ? getStoreTypeMeta(state.selectedStoreType).label
+          : (productStoreTypes.length === 1 ? getStoreTypeMeta(productStoreTypes[0]).label : "الحي");
 
+        const emptyHint = hoodMerchants.length
+          ? `لم تجد ${cleanQ ? `«${cleanQ}»` : "السلعة"} في القائمة؟ اسأل محلات ${activeFilterLabel} مباشرة عبر واتساب:`
+          : `لا يوجد محل (${activeFilterLabel}) مسجّل في ${state.hood || "هذا الحي"} حالياً.`;
+
+        const safeQ = cleanQ.replace(/'/g, "\\'");
         list.innerHTML = `
           <div class="card" style="text-align:center;">
             <div style="font-weight:800;margin-bottom:6px;">لا توجد عروض مطابقة في ${state.hood || "هذا الحي"} حالياً</div>
             <div class="meta" style="margin-bottom:10px;">${emptyHint}</div>
             <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;">
-              ${askButtons || `<button type="button" class="btn btn-primary" onclick="openAskStoreModal('${cleanQ.replace(/'/g, "\\'")}', '${state.selectedStoreType}')">💬 فتح نافذة سؤال المحلات</button>`}
+              ${askButtons || `<button type="button" class="btn btn-primary" onclick="openAskStoreModal('${safeQ}', '${state.selectedStoreType}')">💬 فتح نافذة سؤال المحلات</button>`}
             </div>
           </div>`;
         return;
@@ -2024,6 +2090,8 @@
         const grpMeta = getStoreTypeMeta(grp.store_type);
         offers.sort((a, b) => a.price - b.price);
         const minPrice = offers[0].price;
+        const distinctUnits = [...new Set(offers.map(o => cleanUnitName(o.unit_label || o.unit || prod.unit)).filter(Boolean))];
+        const headUnitLabel = distinctUnits.length === 1 ? distinctUnits[0] : (distinctUnits.length > 1 ? "حسب العرض" : cleanUnitName(prod.unit));
 
         html += `<div class="card">
           <div class="product-head">
@@ -2032,7 +2100,7 @@
               <h2>${prod.name_ar}</h2>
               <span class="store-type-badge">${grpMeta.icon} ${grpMeta.label}</span>
             </div>
-            <span class="unit-tag">${cleanUnitName(prod.unit)}</span>
+            <span class="unit-tag">${headUnitLabel}</span>
           </div>`;
 
         offers.forEach((o, idx) => {
@@ -2047,6 +2115,7 @@
               <div class="offer-top">
                 <div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;">
                   <span class="price">${Number(o.price).toLocaleString("ar-SY")} ${o.currency}</span>
+                  <span class="unit-tag">/ ${cleanUnitName(o.unit_label || o.unit || prod.unit)}</span>
                   ${isBest ? `<span class="best-pill">الأرخص اليوم</span>` : ""}
                   ${o.variant_tag ? `<span class="variant-tag">${o.variant_tag}</span>` : ""}
                 </div>
@@ -2144,7 +2213,7 @@
           whatsapp: offer.whatsapp,
           product_name: prod ? prod.name_ar : offer.product_id,
           category: prod ? prod.category : "",
-          unit: unitLabel,
+          unit: cleanUnitName(offer.unit_label || offer.unit || unitLabel),
           price: Number(offer.price) || 0,
           qty: 1
         });
@@ -2783,7 +2852,7 @@ ${lines}
           body: JSON.stringify({
             action: "merchant_save_offer",
             access_code: state.merchantCode,
-            product_id, price, variant_tag, is_deal
+            product_id, price, unit_label: (document.getElementById("mUnitSelect") && document.getElementById("mUnitSelect").value) || "", variant_tag, is_deal
           })
         });
         const data = await res.json();
