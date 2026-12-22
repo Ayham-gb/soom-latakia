@@ -1463,7 +1463,7 @@
       merchantData: null,
       merchantTab: "product",
       openCartChips: {},
-      askSelectedChip: "هل متوفر اليوم؟",
+      askSelectedChips: ["هل متوفر اليوم؟"],
       deviceHash: localStorage.getItem("soom_dev") || ("dev_" + Math.random().toString(36).slice(2, 12)),
       userVotes: JSON.parse(localStorage.getItem("soom_votes") || "{}"),
       hiddenOfferIds: JSON.parse(localStorage.getItem("soom_hidden_offers") || "[]")
@@ -1563,8 +1563,16 @@
         document.getElementById("view-" + v).classList.toggle("hidden", v !== view);
         document.querySelector(`.nav-btn[data-view="${v}"]`).classList.toggle("active", v === view);
       });
+      const locSel = document.querySelector(".location-selectors");
+      if (locSel) locSel.classList.toggle("hidden", view === "merchant");
+      const askFloat = document.getElementById("askStoreFloatBtn");
+      if (askFloat) askFloat.classList.toggle("hidden", view === "merchant");
       if (view === "cart") renderCart();
       if (view === "browse") renderBrowse();
+      if (view === "merchant" && state.merchantCode && state.merchantData) {
+        populateMerchantProducts(state.merchantData.allowed_products);
+        renderMerchantPanel();
+      }
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
@@ -1889,8 +1897,9 @@
         const prod = state.products.find(p => p.product_id === o.product_id) || { store_types: o.product_store_types || [] };
         const merchant = state.merchants.find(m => m.merchant_id === o.merchant_id) || { store_type: o.merchant_store_type };
         if (!matchesStoreType(prod, merchant, state.selectedStoreType)) return;
-        if (!grouped.has(o.product_id)) grouped.set(o.product_id, []);
-        grouped.get(o.product_id).push(o);
+        const gKey = `${o.product_id}__${String(o.merchant_store_type || merchant.store_type || 'supermarket').trim().toLowerCase()}`;
+        if (!grouped.has(gKey)) grouped.set(gKey, { product_id: o.product_id, store_type: String(o.merchant_store_type || merchant.store_type || 'supermarket').trim().toLowerCase(), offers: [] });
+        grouped.get(gKey).offers.push(o);
       });
 
       const list = document.getElementById("offersList");
@@ -1922,8 +1931,11 @@
       }
 
       let html = "";
-      grouped.forEach((offers, pid) => {
+      grouped.forEach((grp) => {
+        const pid = grp.product_id;
+        const offers = grp.offers;
         const prod = state.products.find(p => p.product_id === pid) || { name_ar: pid, unit: "", category: "" };
+        const grpMeta = getStoreTypeMeta(grp.store_type);
         offers.sort((a, b) => a.price - b.price);
         const minPrice = offers[0].price;
 
@@ -1932,6 +1944,7 @@
             <div class="product-title-wrap">
               <div class="prod-icon">${getProductIcon(prod.name_ar, prod.category)}</div>
               <h2>${prod.name_ar}</h2>
+              <span class="store-type-badge">${grpMeta.icon} ${grpMeta.label}</span>
             </div>
             <span class="unit-tag">${cleanUnitName(prod.unit)}</span>
           </div>`;
@@ -2298,41 +2311,49 @@ ${lines}
       else if (!inp.value) inp.value = (document.getElementById("searchInput").value || "").trim();
 
       const chips = ["هل متوفر اليوم؟", "كم سعر الكيلو/العبوة؟", "هل يوجد نوع محلي؟", "متى يصل التوريد القادم؟"];
+      const selected = Array.isArray(state.askSelectedChips) ? state.askSelectedChips : [];
       const chipsBox = document.getElementById("askQuickChips");
-      chipsBox.innerHTML = chips.map(c =>
-        `<button type="button" class="chip-opt ${state.askSelectedChip === c ? "active" : ""}" onclick="selectAskChip('${c.replace(/'/g, "\'")}')">${c}</button>`
-      ).join("");
+      chipsBox.innerHTML = chips.map(c => {
+        const isAct = selected.includes(c);
+        return `<button type="button" class="chip-opt ${isAct ? "active" : ""}" onclick="toggleAskChip('${c.replace(/'/g, "\'")}')">${c}</button>`;
+      }).join("");
 
       renderAskStoreMerchants();
       openModal("askStoreModal");
     }
 
-    function selectAskChip(chip) {
-      state.askSelectedChip = chip;
+    function toggleAskChip(chip) {
+      if (!Array.isArray(state.askSelectedChips)) state.askSelectedChips = [];
+      const idx = state.askSelectedChips.indexOf(chip);
+      if (idx >= 0) state.askSelectedChips.splice(idx, 1);
+      else state.askSelectedChips.push(chip);
       openAskStoreModal(document.getElementById("askItemInput").value, document.getElementById("askStoreTypeSelect").value);
     }
 
     function renderAskStoreMerchants() {
-      const stType = document.getElementById("askStoreTypeSelect").value;
+      const stType = String(document.getElementById("askStoreTypeSelect").value || "").trim().toLowerCase();
       const item = (document.getElementById("askItemInput").value || "").trim() || "سلعة غير مدرجة";
-      const qText = state.askSelectedChip || "هل متوفر اليوم؟";
+      const selected = Array.isArray(state.askSelectedChips) && state.askSelectedChips.length
+        ? state.askSelectedChips
+        : ["هل متوفر اليوم؟"];
+      const qText = selected.map(q => `• ${q}`).join("\n");
 
-      const matches = state.merchants.filter(m =>
+      const hoodMatches = state.merchants.filter(m =>
         (m.governorate || "اللاذقية") === state.gov &&
         (!state.hood || m.neighborhood === state.hood) &&
-        (!stType || (m.store_type || "supermarket") === stType)
+        String(m.store_type || "supermarket").trim().toLowerCase() === stType
       );
-      const list = matches.length ? matches : state.merchants.filter(m => (m.governorate || "اللاذقية") === state.gov);
       const box = document.getElementById("askStoreMerchantsList");
 
-      if (!list.length) {
-        box.innerHTML = `<div class="meta">لا توجد محلات مسجلة لهذا التخصص حالياً.</div>`;
+      if (!hoodMatches.length) {
+        const typeMeta = getStoreTypeMeta(stType);
+        box.innerHTML = `<div class="meta" style="text-align:center;padding:10px;background:var(--surface-alt);border-radius:12px;">لا توجد محلات (${typeMeta.label}) مطابقة لهذا التخصص في ${state.hood || "هذا الحي"} حالياً.</div>`;
         return;
       }
 
-      box.innerHTML = list.map(m => {
+      box.innerHTML = hoodMatches.map(m => {
         const phone = String(m.whatsapp || "").replace(/\D/g, "");
-        const msg = `مرحباً ${m.merchant_name}،\nاستفسار عبر تطبيق سُوم (حي ${m.neighborhood || state.hood}):\nالسلعة: ${item}\nالسؤال: ${qText}`;
+        const msg = `مرحباً ${m.merchant_name}،\nاستفسار عبر تطبيق سُوم (حي ${m.neighborhood || state.hood}):\nالسلعة: ${item}\nالأسئلة:\n${qText}`;
         const href = phone ? `https://wa.me/${phone}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`;
         const meta = getStoreTypeMeta(m.store_type);
         return `<a class="btn btn-primary" href="${href}" target="_blank" rel="noopener" style="text-decoration:none;justify-content:space-between;">
@@ -2346,10 +2367,17 @@ ${lines}
     function populateMerchantProducts(allowedList) {
       const sel = document.getElementById("mProductSelect");
       let list = [];
+      const mType = (state.merchantData && state.merchantData.merchant && state.merchantData.merchant.store_type)
+        ? String(state.merchantData.merchant.store_type).trim().toLowerCase()
+        : "";
       if (Array.isArray(allowedList) && allowedList.length > 0) {
-        list = allowedList;
-      } else if (state.merchantData && state.merchantData.merchant) {
-        const mType = state.merchantData.merchant.store_type || "supermarket";
+        list = mType
+          ? allowedList.filter(p => {
+              const types = normalizeStoreTypes(p.store_types);
+              return types.length === 0 || types.includes(mType);
+            })
+          : allowedList;
+      } else if (mType) {
         list = state.products.filter(p => {
           const types = normalizeStoreTypes(p.store_types);
           return types.length === 0 || types.includes(mType);
@@ -2407,6 +2435,10 @@ ${lines}
         if (!data.ok) return showToast(data.error || "كود غير صحيح");
         state.merchantCode = code;
         state.merchantData = data;
+        if (data.merchant) {
+          if (data.merchant.governorate) state.gov = data.merchant.governorate;
+          if (data.merchant.neighborhood) state.hood = data.merchant.neighborhood;
+        }
         sessionStorage.setItem("soom_m_code", code);
         populateMerchantProducts(data.allowed_products);
         renderMerchantPanel();
@@ -2445,7 +2477,8 @@ ${lines}
       document.getElementById("mStoreTypeBadge").textContent = `${mTypeMeta.icon} ${mTypeMeta.label}`;
       document.getElementById("mLoc").textContent = `${d.merchant.governorate} — ${d.merchant.neighborhood}`;
 
-      const offers = d.offers || [];
+      const mId = String(d.merchant.merchant_id || "").trim();
+      const offers = (d.offers || []).filter(o => !o.merchant_id || String(o.merchant_id).trim() === mId);
       const totalViews = offers.reduce((s, o) => s + (o.views || 0), 0);
       const totalConfirms = offers.reduce((s, o) => s + (o.confirm || 0), 0);
       const totalMismatches = offers.reduce((s, o) => s + (o.mismatch || 0), 0);
