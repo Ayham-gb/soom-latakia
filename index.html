@@ -1041,19 +1041,7 @@
       border-color: var(--primary);
       color: var(--primary);
     }
-    .inline-edit-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      align-items: center;
-      margin-top: 6px;
-    }
-    .inline-price-input {
-      width: 120px;
-      padding: 6px 8px;
-      font-size: 0.84rem;
-      border-radius: 10px;
-    }
+
     .req-badge {
       display: inline-block;
       font-size: 0.72rem;
@@ -1064,35 +1052,81 @@
     .req-pending { background: var(--accent-soft); color: #92400e; }
     .req-approved { background: #dcfce7; color: #166534; }
     .req-rejected { background: var(--danger-soft); color: var(--danger); }
-    .ask-float-btn {
-      position: fixed;
-      bottom: 86px;
-      left: max(14px, calc((100% - 820px) / 2 + 14px));
-      z-index: 36;
-      background: rgba(255, 255, 255, 0.96);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
+    .ask-inline-btn {
+      background: var(--surface);
       color: var(--primary);
       border: 1px solid #b7dccd;
       border-radius: 99px;
       padding: 7px 14px;
-      font-size: 0.8rem;
+      font-size: 0.82rem;
       font-weight: 800;
-      box-shadow: 0 6px 20px rgba(13, 106, 83, 0.14);
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      transition: transform 0.15s, background 0.15s, border-color 0.15s;
+      box-shadow: var(--shadow-sm);
+      transition: background 0.15s, border-color 0.15s;
     }
-    .ask-float-btn:hover {
+    .ask-inline-btn:hover {
       background: var(--primary-soft);
       border-color: var(--primary);
-      transform: translateY(-1px);
     }
-    .ask-float-btn:active {
-      transform: scale(0.97);
+    .merchant-toggle-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
     }
+    .merchant-offer-card {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 12px 0;
+      border-top: 1px dashed var(--border);
+    }
+    .merchant-offer-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .inline-edit-row {
+      display: grid;
+      grid-template-columns: minmax(110px, 140px) minmax(130px, 1fr) auto;
+      gap: 8px;
+      align-items: center;
+      margin-top: 4px;
+    }
+    @media (max-width: 560px) {
+      .inline-edit-row {
+        grid-template-columns: 1fr 1fr;
+      }
+      .inline-edit-row .btn-primary {
+        grid-column: 1 / -1;
+        justify-content: center;
+      }
+    }
+    .inline-price-input, .inline-variant-select {
+      width: 100%;
+      padding: 7px 9px;
+      font-size: 0.84rem;
+      border-radius: 10px;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 99px;
+    }
+    .status-soldout { background: var(--danger-soft); color: var(--danger); }
+    .status-expired { background: var(--accent-soft); color: #92400e; }
+    .status-active { background: var(--primary-soft); color: var(--primary); }
 
     .toast {
       position: fixed;
@@ -1161,6 +1195,9 @@
           <button id="heroDealsBtn" class="deals-hero-cta hidden" type="button" onclick="revealDealsOnly()">
             <span>🔥 عروض ولقطات اليوم</span>
             <span id="heroDealsCount" class="deals-count-pill">0</span>
+          </button>
+          <button type="button" class="ask-inline-btn" onclick="openAskStoreModal()">
+            <span>💬</span><span>اسأل محل عن سلعة</span>
           </button>
         </div>
       </div>
@@ -1256,12 +1293,20 @@
           </div>
         </div>
 
-        <div class="merchant-tabs">
-          <button id="tabAddProduct" class="btn btn-primary" style="justify-content:center;" onclick="switchMerchantTab('product')">أضف سلعة (سعر عادي)</button>
-          <button id="tabAddDeal" class="btn" style="justify-content:center;" onclick="switchMerchantTab('deal')">أضف عرض (لقطة اليوم)</button>
+        <div class="merchant-toggle-bar">
+          <button id="toggleAddOfferBtn" type="button" class="btn btn-primary" onclick="toggleMerchantFormCard()">
+            + إضافة أو تحديث سلعة
+          </button>
+          <span class="meta">مطوية افتراضياً لتخفيف الصفحة؛ افتحها فقط عند إضافة منتج جديد.</span>
         </div>
 
-        <div class="card" id="merchantFormCard">
+        <div id="merchantAddSection" class="hidden">
+          <div class="merchant-tabs">
+            <button id="tabAddProduct" class="btn btn-primary" style="justify-content:center;" onclick="switchMerchantTab('product')">أضف سلعة (سعر عادي)</button>
+            <button id="tabAddDeal" class="btn" style="justify-content:center;" onclick="switchMerchantTab('deal')">أضف عرض (لقطة اليوم)</button>
+          </div>
+
+          <div class="card" id="merchantFormCard">
           <h3 id="merchantFormTitle" style="margin:0 0 10px;font-size:1rem;">إضافة سعر سلعة</h3>
           <div class="grid-form">
             <div class="form-field">
@@ -1278,11 +1323,15 @@
                 <label>وحدة القياس <span class="req">*</span></label>
                 <select id="mNewProductUnit">
                   <option value="كيلو">كيلو</option>
-                  <option value="عبوة">عبوة</option>
-                  <option value="ربطة">ربطة</option>
+                  <option value="نصف كيلو">نصف كيلو</option>
+                  <option value="حبة">حبة</option>
                   <option value="قطعة">قطعة</option>
-                  <option value="لتر">لتر</option>
+                  <option value="ربطة">ربطة</option>
+                  <option value="عبوة">عبوة</option>
                   <option value="علبة">علبة</option>
+                  <option value="كيس">كيس</option>
+                  <option value="لتر">لتر</option>
+                  <option value="دزينة">دزينة</option>
                 </select>
               </div>
               <div class="form-field">
@@ -1311,10 +1360,14 @@
             ملاحظة: عروض «لقطات اليوم» تمر للمراجعة السريعة قبل ظهورها للزبائن.
           </p>
           <button class="btn btn-primary" style="width:100%;justify-content:center;padding:11px;" onclick="saveMerchantOffer()">حفظ ونشر</button>
+          </div>
         </div>
 
         <div class="card">
-          <h3 style="margin:0 0 8px;font-size:1rem;">عروضي وسلعي الحالية (تعديل مباشر)</h3>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+            <h3 style="margin:0;font-size:1rem;">عروضي وسلعي الحالية (تعديل مباشر)</h3>
+            <div id="merchantFilterPills" class="cat-pills" style="margin:0;"></div>
+          </div>
           <div id="merchantOffersList"></div>
         </div>
 
@@ -1360,9 +1413,7 @@
     </div>
   </div>
 
-  <button id="askStoreFloatBtn" class="ask-float-btn" type="button" onclick="openAskStoreModal()">
-    <span>💬</span><span>اسأل محل</span>
-  </button>
+
 
   <div id="askStoreModal" class="modal-overlay" onclick="closeModalOnBackdrop(event, 'askStoreModal')">
     <div class="modal-card" style="max-width:440px;">
@@ -1473,6 +1524,8 @@
       merchantCode: sessionStorage.getItem("soom_m_code") || "",
       merchantData: null,
       merchantTab: "product",
+      merchantFormOpen: false,
+      merchantOfferFilter: "all",
       openCartChips: {},
       askSelectedChips: ["هل متوفر اليوم؟"],
       deviceHash: localStorage.getItem("soom_dev") || ("dev_" + Math.random().toString(36).slice(2, 12)),
@@ -1482,7 +1535,11 @@
     localStorage.setItem("soom_dev", state.deviceHash);
 
     function getProductIcon(name, category = "") {
-      const s = (String(name || "") + " " + String(category || "")).toLowerCase();
+      const n = String(name || "").toLowerCase();
+      const s = (n + " " + String(category || "")).toLowerCase();
+      if (n.includes("كعك") || n.includes("معمول") || n.includes("بسكويت") || n.includes("كرواسون")) return "🥐";
+      if (n.includes("دواء غسيل") || n.includes("مسحوق غسيل") || n.includes("سائل جلي") || n.includes("كلور") || n.includes("منظف") || n.includes("صابون")) return "🧴";
+      if (n.includes("لبنة")) return "🫙";
       if (s.includes("بيض")) return "🥚";
       if (s.includes("بندورة") || s.includes("طماطم")) return "🍅";
       if (s.includes("بطاطا") || s.includes("بطاطس")) return "🥔";
@@ -1500,11 +1557,11 @@
       if (s.includes("فروج") || s.includes("دجاج") || s.includes("شاورما")) return "🍗";
       if (s.includes("لحم") || s.includes("خروف") || s.includes("عجل")) return "🥩";
       if (s.includes("سمك")) return "🐟";
-      if (s.includes("حليب") || s.includes("لبن") || s.includes("لبنة")) return "🥛";
+      if (s.includes("حليب") || s.includes("لبن")) return "🥛";
       if (s.includes("جبن") || s.includes("قشقوان")) return "🧀";
       if (s.includes("زبدة") || s.includes("سمن")) return "🧈";
       if (s.includes("زيت")) return "🫗";
-      if (s.includes("خبز") || s.includes("صمون") || s.includes("كعك") || s.includes("طحين") || s.includes("دقيق")) return "🍞";
+      if (s.includes("خبز") || s.includes("صمون") || s.includes("طحين") || s.includes("دقيق")) return "🍞";
       if (s.includes("رز") || s.includes("أرز") || s.includes("برغل") || s.includes("عدس") || s.includes("فول") || s.includes("حمص")) return "🌾";
       if (s.includes("سكر")) return "🍬";
       if (s.includes("ملح")) return "🧂";
@@ -1513,7 +1570,7 @@
       if (s.includes("معكرونة") || s.includes("سباغيتي")) return "🍝";
       if (s.includes("تونة") || s.includes("سردين") || s.includes("معلب")) return "🥫";
       if (s.includes("مياه") || s.includes("ماء") || s.includes("عصير")) return "💧";
-      if (s.includes("صابون") || s.includes("سائل جلي") || s.includes("دواء غسيل") || s.includes("كلور") || s.includes("منظف") || s.includes("محارم")) return "🧴";
+      if (s.includes("محارم")) return "🧻";
       if (s.includes("فواكه")) return "🍇";
       return "🛍️";
     }
@@ -1903,8 +1960,16 @@
       const matchedIds = resolveQueryProductIds(q);
       const hoodOffers = getHoodOffers();
 
-      const grouped = new Map();
+      const dedupByMerchantProd = new Map();
       hoodOffers.forEach(o => {
+        const k = `${String(o.merchant_id || "").trim()}__${String(o.product_id || "").trim()}`;
+        const prev = dedupByMerchantProd.get(k);
+        if (!prev || new Date(o.updated_at || 0) >= new Date(prev.updated_at || 0)) {
+          dedupByMerchantProd.set(k, o);
+        }
+      });
+      const grouped = new Map();
+      Array.from(dedupByMerchantProd.values()).forEach(o => {
         if (matchedIds && !matchedIds.has(o.product_id)) return;
         const prod = state.products.find(p => p.product_id === o.product_id) || { store_types: o.product_store_types || [] };
         const merchant = state.merchants.find(m => m.merchant_id === o.merchant_id) || { store_type: o.merchant_store_type };
@@ -2430,6 +2495,19 @@ ${lines}
       }
     }
 
+    function toggleMerchantFormCard(forceOpen) {
+      state.merchantFormOpen = typeof forceOpen === "boolean" ? forceOpen : !state.merchantFormOpen;
+      const sec = document.getElementById("merchantAddSection");
+      const btn = document.getElementById("toggleAddOfferBtn");
+      if (sec) sec.classList.toggle("hidden", !state.merchantFormOpen);
+      if (btn) btn.textContent = state.merchantFormOpen ? "− إخفاء نموذج الإضافة" : "+ إضافة أو تحديث سلعة";
+    }
+
+    function setMerchantFilter(filterKey) {
+      state.merchantOfferFilter = filterKey;
+      renderMerchantPanel();
+    }
+
     function switchMerchantTab(tab) {
       state.merchantTab = tab;
       document.getElementById("tabAddProduct").classList.toggle("btn-primary", tab === "product");
@@ -2532,46 +2610,81 @@ ${lines}
       const prevOfferMap = (prevSnap && prevSnap.offers) ? prevSnap.offers : {};
       const nextOfferMap = {};
 
-      document.getElementById("merchantOffersList").innerHTML = offers.length
-        ? offers.map(o => {
-            const p = state.products.find(x => x.product_id === o.product_id);
-            const pname = p ? p.name_ar : o.product_id;
-            const isHidden = state.hiddenOfferIds.includes(o.offer_id);
-            const v = Number(o.views) || 0;
-            const c = Number(o.confirm) || 0;
-            const mm = Number(o.mismatch) || 0;
-            const so = Number(o.sold_out) || 0;
-            const score = v + (c * 3) + (mm * 2) + (so * 2);
+      document.getElementById("merchantOffersList").innerHTML = (() => {
+        const VARIANTS = ["طازج", "نوع أول", "محلي", "مستورد", "عادي", "عرض ترويجي"];
+        const nowMs = Date.now();
+        const filterDefs = [
+          { key: "all", label: "الكل" },
+          { key: "active", label: "نشط" },
+          { key: "sold_out", label: "نفدت اليوم" },
+          { key: "deals", label: "لقطات" }
+        ];
+        const filterEl = document.getElementById("merchantFilterPills");
+        if (filterEl) {
+          filterEl.innerHTML = filterDefs.map(f =>
+            `<button type="button" class="btn ${state.merchantOfferFilter === f.key ? 'btn-primary' : ''}" style="padding:4px 10px;font-size:0.76rem;" onclick="setMerchantFilter('${f.key}')">${f.label}</button>`
+          ).join("");
+        }
+        const filteredOffers = offers.filter(o => {
+          const isSoldOut = state.hiddenOfferIds.includes(o.offer_id) || String(o.status || "").toLowerCase() === "sold_out";
+          if (state.merchantOfferFilter === "sold_out") return isSoldOut;
+          if (state.merchantOfferFilter === "active") return !isSoldOut;
+          if (state.merchantOfferFilter === "deals") return Boolean(o.is_deal);
+          return true;
+        });
+        if (!filteredOffers.length) return `<div class="meta">لا توجد عروض مطابقة للفلتر الحالي.</div>`;
+        return filteredOffers.map(o => {
+          const p = state.products.find(x => x.product_id === o.product_id);
+          const pname = p ? p.name_ar : o.product_id;
+          const isSoldOut = state.hiddenOfferIds.includes(o.offer_id) || String(o.status || "").toLowerCase() === "sold_out";
+          const expMs = new Date(o.expires_at || 0).getTime();
+          const isExpired = !isSoldOut && expMs > 0 && expMs <= nowMs;
+          const v = Number(o.views) || 0;
+          const c = Number(o.confirm) || 0;
+          const mm = Number(o.mismatch) || 0;
+          const so = Number(o.sold_out) || 0;
+          const score = v + (c * 3) + (mm * 2) + (so * 2);
 
-            const po = prevOfferMap[o.offer_id] || null;
-            const oDelta = po ? Math.max(0, (v - po.v) + (c - po.c) + (mm - po.mm) + (so - po.so)) : 0;
-            nextOfferMap[o.offer_id] = { v, c, mm, so };
+          const po = prevOfferMap[o.offer_id] || null;
+          const oDelta = po ? Math.max(0, (v - po.v) + (c - po.c) + (mm - po.mm) + (so - po.so)) : 0;
+          nextOfferMap[o.offer_id] = { v, c, mm, so };
 
-            let badges = "";
-            if (oDelta > 0) badges += `<span class="eng-badge eng-new">⚡ +${oDelta} تفاعل جديد</span>`;
-            if (score >= 6) badges += `<span class="eng-badge eng-hot">🔥 إقبال مرتفع</span>`;
-            if (mm > 0 || so > 0) badges += `<span class="eng-badge eng-warn">⚠️ راجع السعر/التوفر</span>`;
+          let badges = "";
+          if (isSoldOut) badges += `<span class="status-pill status-soldout">نفدت اليوم</span>`;
+          else if (isExpired) badges += `<span class="status-pill status-expired">منتهي — يحتاج تجديد</span>`;
+          else badges += `<span class="status-pill status-active">نشط</span>`;
+          if (o.is_deal) badges += `<span class="deal-badge">🔥 لقطة</span>`;
+          if (oDelta > 0) badges += `<span class="eng-badge eng-new">⚡ +${oDelta}</span>`;
+          if (score >= 6) badges += `<span class="eng-badge eng-hot">🔥 إقبال مرتفع</span>`;
+          if (mm > 0 || so > 0) badges += `<span class="eng-badge eng-warn">⚠️ راجع السعر</span>`;
 
-            return `<div style="display:flex;flex-direction:column;gap:6px;padding:10px 0;border-top:1px dashed var(--border);">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-                <div style="display:flex;align-items:center;gap:8px;">
-                  <div class="prod-icon" style="width:30px;height:30px;font-size:1.05rem;">${getProductIcon(pname, p ? p.category : '')}</div>
-                  <div>
-                    <strong>${pname}</strong> — ${Number(o.price).toLocaleString("ar-SY")} ل.س
-                    ${o.variant_tag ? `<span class="variant-tag">${o.variant_tag}</span>` : ""}
-                    <div style="margin-top:3px;display:flex;flex-wrap:wrap;gap:4px;">${badges}</div>
-                    <div class="meta">الحالة: ${isHidden ? 'نفدت اليوم' : o.status} • مشاهدات: ${v} • تأكيدات: ${c} • مختلف: ${mm}</div>
-                  </div>
+          const curVar = String(o.variant_tag || "عادي").trim();
+          const varOptions = VARIANTS.includes(curVar) ? VARIANTS : [curVar, ...VARIANTS];
+          const varSelectHtml = `<select class="inline-variant-select" id="editVar_${o.offer_id}" aria-label="الجودة أو الصنف">
+            ${varOptions.map(opt => `<option value="${opt}" ${opt === curVar ? "selected" : ""}>${opt}</option>`).join("")}
+          </select>`;
+
+          return `<div class="merchant-offer-card">
+            <div class="merchant-offer-head">
+              <div style="display:flex;align-items:center;gap:8px;">
+                <div class="prod-icon" style="width:32px;height:32px;font-size:1.05rem;">${getProductIcon(pname, p ? p.category : '')}</div>
+                <div>
+                  <strong>${pname}</strong> — ${Number(o.price).toLocaleString("ar-SY")} ل.س
+                  ${o.variant_tag ? `<span class="variant-tag">${o.variant_tag}</span>` : ""}
+                  <div style="margin-top:4px;display:flex;flex-wrap:wrap;gap:4px;">${badges}</div>
+                  <div class="meta">مشاهدات: ${v} • تأكيدات: ${c} • مختلف: ${mm}</div>
                 </div>
-                ${!isHidden ? `<button class="btn btn-danger" onclick="markOfferSoldOut('${o.offer_id}')">نفدت اليوم</button>` : ""}
               </div>
-              <div class="inline-edit-row">
-                <input type="number" min="1" class="inline-price-input" id="editPrice_${o.offer_id}" value="${Number(o.price) || ''}" placeholder="السعر الجديد" />
-                <button type="button" class="btn btn-primary" onclick="updateOfferInline('${o.offer_id}', '${o.product_id}', '${(o.variant_tag || 'عادي').replace(/'/g, "\'")}', ${Boolean(o.is_deal)})">حفظ وتجديد 24س</button>
-              </div>
-            </div>`;
-          }).join("")
-        : `<div class="meta">لا توجد عروض مسجلة بعد.</div>`;
+              ${!isSoldOut ? `<button class="btn btn-danger" onclick="markOfferSoldOut('${o.offer_id}')">نفدت اليوم</button>` : ""}
+            </div>
+            <div class="inline-edit-row">
+              <input type="number" min="1" class="inline-price-input" id="editPrice_${o.offer_id}" value="${Number(o.price) || ''}" placeholder="السعر الجديد" />
+              ${varSelectHtml}
+              <button type="button" class="btn btn-primary" onclick="updateOfferInline('${o.offer_id}', '${o.product_id}', document.getElementById('editVar_${o.offer_id}').value, ${Boolean(o.is_deal)})">حفظ وتجديد 24س</button>
+            </div>
+          </div>`;
+        }).join("");
+      })();
 
       // عرض طلبات المنتجات الجديدة للتاجر
       const reqs = d.my_requests || [];
@@ -2683,7 +2796,9 @@ ${lines}
 
     async function updateOfferInline(offerId, productId, variantTag, isDeal) {
       const inp = document.getElementById("editPrice_" + offerId);
+      const varSel = document.getElementById("editVar_" + offerId);
       const price = Number(inp && inp.value);
+      const chosenVariant = (varSel && varSel.value) ? varSel.value : (variantTag || "عادي");
       if (!price || price <= 0) return showToast("أدخل سعراً صحيحاً");
       const payload = {
         action: "merchant_update_offer",
@@ -2691,7 +2806,7 @@ ${lines}
         offer_id: offerId,
         product_id: productId,
         price,
-        variant_tag: variantTag || "عادي",
+        variant_tag: chosenVariant,
         is_deal: Boolean(isDeal)
       };
       let updatedOk = false;
@@ -2710,7 +2825,7 @@ ${lines}
         const existingOffer = state.offers.find(o => o.offer_id === offerId);
         if (existingOffer) {
           existingOffer.price = price;
-          existingOffer.variant_tag = variantTag || "عادي";
+          existingOffer.variant_tag = chosenVariant;
           existingOffer.updated_at = nowIso;
           existingOffer.status = "active";
         }
@@ -2718,7 +2833,7 @@ ${lines}
           const mOffer = state.merchantData.offers.find(o => o.offer_id === offerId);
           if (mOffer) {
             mOffer.price = price;
-            mOffer.variant_tag = variantTag || "عادي";
+            mOffer.variant_tag = chosenVariant;
             mOffer.updated_at = nowIso;
             mOffer.status = "active";
           }
