@@ -1066,21 +1066,32 @@
     .req-rejected { background: var(--danger-soft); color: var(--danger); }
     .ask-float-btn {
       position: fixed;
-      bottom: 84px;
-      left: 14px;
+      bottom: 86px;
+      left: max(14px, calc((100% - 820px) / 2 + 14px));
       z-index: 36;
-      background: var(--surface);
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
       color: var(--primary);
-      border: 1.5px solid var(--primary);
+      border: 1px solid #b7dccd;
       border-radius: 99px;
-      padding: 8px 14px;
-      font-size: 0.82rem;
+      padding: 7px 14px;
+      font-size: 0.8rem;
       font-weight: 800;
-      box-shadow: var(--shadow-lg);
+      box-shadow: 0 6px 20px rgba(13, 106, 83, 0.14);
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       gap: 6px;
+      transition: transform 0.15s, background 0.15s, border-color 0.15s;
+    }
+    .ask-float-btn:hover {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      transform: translateY(-1px);
+    }
+    .ask-float-btn:active {
+      transform: scale(0.97);
     }
 
     .toast {
@@ -1687,7 +1698,8 @@
           ...m,
           store_type: String(m.store_type || "supermarket").trim().toLowerCase()
         }));
-        state.offers = (data.offers || []).filter(o => !state.hiddenOfferIds.includes(o.offer_id));
+        const hiddenSet = new Set(state.hiddenOfferIds.map(id => String(id).trim()));
+        state.offers = (data.offers || []).filter(o => !hiddenSet.has(String(o.offer_id).trim()));
         initLocationSelectors();
         populateMerchantProducts();
         renderQuickPills();
@@ -2244,6 +2256,8 @@ ${lines}
         document.getElementById("confirmClearText").textContent =
           `هل تم إرسال طلبك إلى ${state.activeOrderMerchant.name}؟`;
         document.getElementById("confirmClearBar").classList.add("show");
+        const askBtn = document.getElementById("askStoreFloatBtn");
+        if (askBtn) askBtn.classList.add("hidden");
       }
     }
 
@@ -2252,6 +2266,8 @@ ${lines}
       state.cart = state.cart.filter(i => i.merchant_id !== state.pendingClearMerchant.id);
       state.pendingClearMerchant = null;
       document.getElementById("confirmClearBar").classList.remove("show");
+      const askBtn = document.getElementById("askStoreFloatBtn");
+      if (askBtn && state.currentView !== "merchant") askBtn.classList.remove("hidden");
       persistCart();
       renderCart();
       showToast("تم إفراغ طلب المحل من السلة");
@@ -2658,6 +2674,13 @@ ${lines}
     }
 
 
+    function unhideOfferId(offerId) {
+      const cleanId = String(offerId || "").trim();
+      if (!cleanId) return;
+      state.hiddenOfferIds = state.hiddenOfferIds.filter(id => String(id).trim() !== cleanId);
+      localStorage.setItem("soom_hidden_offers", JSON.stringify(state.hiddenOfferIds));
+    }
+
     async function updateOfferInline(offerId, productId, variantTag, isDeal) {
       const inp = document.getElementById("editPrice_" + offerId);
       const price = Number(inp && inp.value);
@@ -2671,15 +2694,39 @@ ${lines}
         variant_tag: variantTag || "عادي",
         is_deal: Boolean(isDeal)
       };
+      let updatedOk = false;
       try {
         const res = await fetch(API_URL, { method: "POST", body: JSON.stringify(payload) });
         const data = await res.json();
         if (!data.ok) return showToast(data.error || "تعذر التحديث");
+        updatedOk = true;
       } catch (e) {
-        fetch(API_URL, { method: "POST", mode: "no-cors", body: JSON.stringify(payload) }).catch(() => {});
+        await fetch(API_URL, { method: "POST", mode: "no-cors", body: JSON.stringify(payload) }).catch(() => {});
+        updatedOk = true;
       }
-      showToast("تم تحديث السعر وتجديد الصلاحية");
-      setTimeout(() => { merchantLogin(state.merchantCode); loadBootstrap(); }, 700);
+      if (updatedOk) {
+        unhideOfferId(offerId);
+        const nowIso = new Date().toISOString();
+        const existingOffer = state.offers.find(o => o.offer_id === offerId);
+        if (existingOffer) {
+          existingOffer.price = price;
+          existingOffer.variant_tag = variantTag || "عادي";
+          existingOffer.updated_at = nowIso;
+          existingOffer.status = "active";
+        }
+        if (state.merchantData && Array.isArray(state.merchantData.offers)) {
+          const mOffer = state.merchantData.offers.find(o => o.offer_id === offerId);
+          if (mOffer) {
+            mOffer.price = price;
+            mOffer.variant_tag = variantTag || "عادي";
+            mOffer.updated_at = nowIso;
+            mOffer.status = "active";
+          }
+          renderMerchantPanel();
+        }
+        showToast("تم تحديث السعر وتجديد الصلاحية");
+        setTimeout(() => { merchantLogin(state.merchantCode); loadBootstrap(); }, 900);
+      }
     }
 
     function markOfferSoldOut(offerId) {
