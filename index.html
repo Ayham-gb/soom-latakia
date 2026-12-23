@@ -1576,44 +1576,84 @@
     };
     localStorage.setItem("soom_dev", state.deviceHash);
 
-    function getProductIcon(name, category = "") {
-      const n = String(name || "").toLowerCase();
-      const s = (n + " " + String(category || "")).toLowerCase();
+        function getProductIcon(name, category = "") {
+      const n = String(name || "").toLowerCase().trim();
+      const c = String(category || "").toLowerCase().trim();
 
-      // السكر الأبيض (بعيداً عن البيض)
+      // 1) مطابقة دقيقة أو مركّبة أولاً (لمنع التداخل)
+      const exactMap = {
+        "سكر": "🧊",
+        "سكر ابيض": "🧊",
+        "سكر أبيض": "🧊",
+        "طحين": "🌾",
+        "دقيق": "🌾",
+        "رز": "🍚",
+        "أرز": "🍚",
+        "برغل": "🥣",
+        "عدس": "🫘",
+        "عدس مجروش": "🫘",
+        "حمص": "🧆",
+        "فاصولياء": "🫛",
+        "فاصوليا": "🫛",
+        "شعيرية": "🍜",
+        "حب": "🥜",
+        "لبنة": "🍶",
+        "لبنة بلدية": "🍶",
+        "لبن": "🥛",
+        "لبن رائب": "🥛",
+        "جبنة": "🧀",
+        "جبن": "🧀",
+        "جبنة بيضاء": "🧀",
+        "بيض": "🥚",
+        "فروج": "🐔",
+        "فروج كامل": "🐔",
+        "صدر دجاج": "🍗",
+        "لحم عجل": "🥩",
+        "لحم غنم": "🥩",
+        "رب البندورة": "🫙",
+        "تونة": "🥫",
+        "سردين": "🥫",
+        "كوسا": "🥒",
+        "خس": "🥬",
+        "صمون": "🥖",
+        "كعك": "🍪",
+        "كعك محلى": "🍪",
+        "شاي": "🫖",
+        "شاي احمر": "🫖",
+        "شاي أحمر": "🫖",
+        "سائل جلي": "🫧",
+        "مسحوق غسيل": "🧺",
+        "كلور": "🧪"
+      };
+      if (exactMap[n]) return exactMap[n];
+
+      // 2) قواعد جزئية مرتّبة من الأكثر تحديداً إلى الأعم
+      if (n.includes("لبنة")) return "🍶";
+      if (n.includes("رائب") || n.includes("لبن")) return "🥛";
+      if (n.includes("جبن") || n.includes("قشقوان")) return "🧀";
+      if (n.includes("بيض")) return "🥚";
       if (n.includes("سكر")) return "🧊";
-      // الطحين / الدقيق
       if (n.includes("طحين") || n.includes("دقيق")) return "🌾";
-      // الحبوب والبقوليات والرز
+
+      if (n.includes("رب البندورة") || n.includes("معجون الطماطم")) return "🫙";
+      if (n.includes("تونة") || n.includes("سردين") || n.includes("معلب")) return "🥫";
+
+      if (n.includes("صدر دجاج") || n.includes("شاورما")) return "🍗";
+      if (n.includes("فروج") || n.includes("دجاج")) return "🐔";
+      if (n.includes("لحم") || n.includes("عجل") || n.includes("غنم") || n.includes("خروف")) return "🥩";
+      if (n.includes("سمك")) return "🐟";
+
       if (n.includes("رز") || n.includes("أرز")) return "🍚";
       if (n.includes("برغل")) return "🥣";
       if (n.includes("عدس")) return "🫘";
       if (n.includes("حمص")) return "🧆";
-      if (n.includes("فاصولياء") || n.includes("فاصوليا")) return "🫛";
-      if (n.includes("شعيرية") || n.includes("معكرونة") || n.includes("سباغيتي")) return "🍜";
+      if (n.includes("فاصولي") || n.includes("فاصوليا")) return "🫛";
+      if (n.includes("شعيري") || n.includes("معكرون") || n.includes("سباغيت")) return "🍜";
       if (n.includes("حب") || n.includes("فول")) return "🥜";
 
-      // الألبان والجبنة واللبنة
-      if (n.includes("لبنة")) return "🍶";
-      if (n.includes("لبن") || n.includes("رائب")) return "🥛";
-      if (n.includes("جبن") || n.includes("جبنة") || n.includes("قشقوان")) return "🧀";
-      if (n.includes("حليب")) return "🍼";
-      if (n.includes("زبدة") || n.includes("سمن")) return "🧈";
-      if (n.includes("بيض")) return "🥚";
-
-      // اللحوم والدواجن
-      if (n.includes("فروج") || n.includes("دجاج") || n.includes("شاورما")) return "🐔";
-      if (n.includes("لحم") || n.includes("خروف") || n.includes("عجل")) return "🥩";
-      if (n.includes("سمك")) return "🐟";
-
-      // المعلبات ورب البندورة
-      if (n.includes("رب البندورة") || n.includes("معجون الطماطم") || n.includes("صلصة")) return "🫙";
-      if (n.includes("تونة") || n.includes("سردين") || n.includes("معلب")) return "🥫";
-
-      // الخضار والفواكه
       if (n.includes("كوسا")) return "🥒";
-      if (n.includes("بندورة") || n.includes("طماطم")) return "🍅";
-      if (n.includes("بطاطا") || n.includes("بطاطس")) return "🥔";
+      if (n.includes("بندور") || n.includes("طماطم")) return "🍅";
+      if (n.includes("بطاط")) return "🥔";
       if (n.includes("خيار")) return "🥗";
       if (n.includes("بصل")) return "🧅";
       if (n.includes("ثوم")) return "🧄";
@@ -1621,30 +1661,27 @@
       if (n.includes("تفاح")) return "🍎";
       if (n.includes("موز")) return "🍌";
       if (n.includes("برتقال")) return "🍊";
-      if (n.includes("فليفلة") || n.includes("فلفل")) return "🫑";
+      if (n.includes("فليف") || n.includes("فلفل")) return "🫑";
       if (n.includes("باذنجان")) return "🍆";
       if (n.includes("جزر")) return "🥕";
       if (n.includes("خس") || n.includes("بقدونس") || n.includes("نعناع")) return "🥬";
 
-      // المخبوزات والكعك
       if (n.includes("كعك") || n.includes("معمول") || n.includes("بسكويت")) return "🍪";
       if (n.includes("صمون")) return "🥖";
-      if (n.includes("خبز") || n.includes("توست")) return "🍞";
+      if (n.includes("توست") || n.includes("خبز")) return "🍞";
       if (n.includes("كرواسون")) return "🥐";
 
-      // المشروبات
       if (n.includes("شاي")) return "🫖";
-      if (n.includes("قهوة") || n.includes("نسكافيه") || n.includes("متة")) return "☕";
+      if (n.includes("قهو") || n.includes("نسكافي") || n.includes("متة")) return "☕";
       if (n.includes("مياه") || n.includes("ماء") || n.includes("عصير")) return "💧";
 
-      // المنظفات والمحارم
-      if (n.includes("سائل جلي") || n.includes("جلي")) return "🫧";
-      if (n.includes("مسحوق غسيل") || n.includes("دواء غسيل")) return "🧺";
+      if (n.includes("جلي")) return "🫧";
+      if (n.includes("مسحوق") || n.includes("دواء غسيل")) return "🧺";
       if (n.includes("كلور") || n.includes("معقم")) return "🧪";
-      if (n.includes("منظف") || n.includes("صابون")) return "🧼";
+      if (n.includes("صابون") || n.includes("منظف")) return "🧼";
       if (n.includes("محارم")) return "🧻";
 
-      if (s.includes("فواكه")) return "🍇";
+      if (c.includes("فواكه")) return "🍇";
       return "🛍️";
     }
 
