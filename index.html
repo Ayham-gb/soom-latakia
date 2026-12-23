@@ -1121,6 +1121,16 @@
       return pTypes.includes(target) || mType === target;
     }
 
+    function normalizeArabicQuery(str = "") {
+      return String(str || "")
+        .trim()
+        .toLowerCase()
+        .replace(/[أإآ]/g, "ا")
+        .replace(/ى/g, "ي")
+        .replace(/ة/g, "ه")
+        .replace(/\s+/g, " ");
+    }
+
     const VIEWS = ["search", "browse", "cart", "merchant"];
     const state = {
       currentView: "search",
@@ -1454,7 +1464,7 @@
 
     function renderSuggestions(query) {
       const box = document.getElementById("suggestionsBox");
-      const clean = query.trim().toLowerCase();
+      const clean = normalizeArabicQuery(query);
       if (!clean) { box.classList.add("hidden"); return; }
 
       const hoodOffers = getHoodOffers();
@@ -1462,10 +1472,11 @@
       const seen = new Set();
 
       state.products.forEach(p => {
-        if (p.name_ar.toLowerCase().includes(clean)) { seen.add(p.product_id); hits.push({ product: p, alias: null }); }
+        if (normalizeArabicQuery(p.name_ar).includes(clean)) { seen.add(p.product_id); hits.push({ product: p, alias: null }); }
       });
       state.aliases.forEach(a => {
-        if (a.alias.toLowerCase().includes(clean) && !seen.has(a.product_id)) {
+        const aliasNorm = normalizeArabicQuery(a.alias);
+        if (aliasNorm && aliasNorm.length >= 2 && aliasNorm.includes(clean) && !seen.has(a.product_id)) {
           const p = state.products.find(x => x.product_id === a.product_id);
           if (p) { seen.add(p.product_id); hits.push({ product: p, alias: a.alias }); }
         }
@@ -1506,11 +1517,28 @@
     }
 
     function resolveQueryProductIds(q) {
-      const clean = q.trim().toLowerCase();
+      const clean = normalizeArabicQuery(q);
       if (!clean) return null;
+
       const matched = new Set();
-      state.products.forEach(p => { if (p.name_ar.toLowerCase().includes(clean)) matched.add(p.product_id); });
-      state.aliases.forEach(a => { if (a.alias.toLowerCase().includes(clean) || clean.includes(a.alias.toLowerCase())) matched.add(a.product_id); });
+
+      // 1) مطابقة مباشرة في أسماء المنتجات المعتمدة
+      state.products.forEach(p => {
+        const pName = normalizeArabicQuery(p.name_ar);
+        if (pName.includes(clean)) {
+          matched.add(p.product_id);
+        }
+      });
+
+      // 2) مطابقة الأسماء المستعارة بدون عكس الشرط أو الكلمات القصيرة جداً
+      state.aliases.forEach(a => {
+        const alias = normalizeArabicQuery(a.alias);
+        if (!alias || alias.length < 2) return;
+        if (alias.includes(clean) || (clean.length >= 3 && clean === alias)) {
+          matched.add(a.product_id);
+        }
+      });
+
       return matched;
     }
 
@@ -1566,12 +1594,22 @@
 
       const grouped = new Map();
       Array.from(dedupByMerchantProd.values()).forEach(o => {
-        if (matchedIds && !matchedIds.has(o.product_id)) return;
+        // 1) تصفية صارمة بنتائج البحث أولاً
+        if (matchedIds !== null && !matchedIds.has(o.product_id)) return;
+
+        // 2) ثم التصفية حسب نوع المحل المختار من الفلاتر السفلية
         const prod = state.products.find(p => p.product_id === o.product_id) || { store_types: o.product_store_types || [] };
         const merchant = state.merchants.find(m => m.merchant_id === o.merchant_id) || { store_type: o.merchant_store_type };
         if (!matchesStoreType(prod, merchant, state.selectedStoreType)) return;
+
         const gKey = `${o.product_id}__${String(o.merchant_store_type || merchant.store_type || "supermarket").trim().toLowerCase()}`;
-        if (!grouped.has(gKey)) grouped.set(gKey, { product_id: o.product_id, store_type: String(o.merchant_store_type || merchant.store_type || "supermarket").trim().toLowerCase(), offers: [] });
+        if (!grouped.has(gKey)) {
+          grouped.set(gKey, {
+            product_id: o.product_id,
+            store_type: String(o.merchant_store_type || merchant.store_type || "supermarket").trim().toLowerCase(),
+            offers: []
+          });
+        }
         grouped.get(gKey).offers.push(o);
       });
 
@@ -1734,7 +1772,6 @@
         const first = items[0];
         const subtotal = Math.round(items.reduce((s, i) => s + i.price * i.qty, 0));
         grand += subtotal;
-        const pref = state.merchantPrefs[mid] || { mode: "pickup", note: "", ask: "", chips: [] };
         html += `<div class="merchant-group">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><strong>${first.merchant_name}</strong><span class="meta">${first.neighborhood || ""}</span></div>
           ${items.map(i => `<div class="cart-item-row"><div class="cart-item-info"><div class="prod-icon" style="width:30px;height:30px;">${getProductIcon(i.product_name, i.category)}</div><div><div style="font-weight:700;">${i.product_name}</div><div class="meta">${i.price.toLocaleString("ar-SY")} ل.س / ${cleanUnitName(i.unit)}</div></div></div><div class="qty-control"><button class="btn" onclick="changeQty('${i.offer_id}',-1)">-</button><span class="qty-label">${formatQtyWithUnit(i.qty, i.unit)}</span><button class="btn" onclick="changeQty('${i.offer_id}',1)">+</button></div></div>`).join("")}
