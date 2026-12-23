@@ -273,9 +273,10 @@
       width: 36px;
       height: 36px;
       border-radius: 10px;
-      background: transparent;
+      background: var(--surface-alt);
       display: grid;
       place-items: center;
+      font-size: 1.25rem;
       flex-shrink: 0;
     }
 
@@ -1575,7 +1576,7 @@
     };
     localStorage.setItem("soom_dev", state.deviceHash);
 
-    function getProductSvg(name = "", category = "") {
+    function getProductIcon(name = "", category = "") {
       const n = String(name || "").toLowerCase().trim();
       const c = String(category || "").toLowerCase().trim();
 
@@ -2060,7 +2061,7 @@
       const top = state.products.slice(0, 4);
       document.getElementById("quickPills").innerHTML = top.map(p =>
         `<button type="button" class="pill-btn" onclick="selectSuggestion('${p.name_ar.replace(/'/g, "\\'")}')">
-          <span>${getProductSvg(p.name_ar, p.category)}</span>
+          <span>${getProductIcon(p.name_ar, p.category)}</span>
           <span>${p.name_ar}</span>
         </button>`
       ).join("");
@@ -2108,7 +2109,7 @@
         return `
           <div class="suggestion-item" onclick="selectSuggestion('${h.product.name_ar.replace(/'/g, "\\'")}')">
             <div class="sug-left">
-              <div class="prod-icon">${getProductSvg(h.product.name_ar, h.product.category)}</div>
+              <div class="prod-icon">${getProductIcon(h.product.name_ar, h.product.category)}</div>
               <div class="sug-main">
                 <span class="sug-name">${h.product.name_ar}</span>
                 ${h.alias ? `<span class="sug-alias">${h.alias} ← ${h.product.name_ar}</span>` : ""}
@@ -2174,7 +2175,7 @@
             <div>
               <span class="deal-badge">🔥 لقطة اليوم</span>
               <div class="deal-title-row" style="margin-top:6px;">
-                <div class="prod-icon" style="width:30px;height:30px;font-size:1.05rem;">${getProductSvg(pname, pcat)}</div>
+                <div class="prod-icon" style="width:30px;height:30px;font-size:1.05rem;">${getProductIcon(pname, pcat)}</div>
                 <div style="font-weight:800;font-size:0.95rem;">${pname}</div>
               </div>
               <div class="price" style="margin-top:4px;color:var(--accent-hover);">${Number(d.price).toLocaleString("ar-SY")} ${d.currency}</div>
@@ -2286,7 +2287,7 @@
         html += `<div class="card">
           <div class="product-head">
             <div class="product-title-wrap">
-              <div class="prod-icon">${getProductSvg(prod.name_ar, prod.category)}</div>
+              <div class="prod-icon">${getProductIcon(prod.name_ar, prod.category)}</div>
               <h2>${prod.name_ar}</h2>
               <span class="store-type-badge">${grpMeta.icon} ${grpMeta.label}</span>
             </div>
@@ -2371,7 +2372,7 @@
             return `
               <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
                 <div style="display:flex;align-items:center;gap:10px;">
-                  <div class="prod-icon">${getProductSvg(p.name_ar, p.category)}</div>
+                  <div class="prod-icon">${getProductIcon(p.name_ar, p.category)}</div>
                   <div>
                     <strong>${p.name_ar}</strong>
                     <div class="meta">${pTypes || p.category} • ${cleanUnitName(p.unit)}</div>
@@ -2485,7 +2486,7 @@
             ${items.map(i => `
               <div class="cart-item-row">
                 <div class="cart-item-info">
-                  <div class="prod-icon" style="width:30px;height:30px;font-size:1.05rem;">${getProductSvg(i.product_name, i.category)}</div>
+                  <div class="prod-icon" style="width:30px;height:30px;font-size:1.05rem;">${getProductIcon(i.product_name, i.category)}</div>
                   <div>
                     <div style="font-weight:700;">${i.product_name}</div>
                     <div class="meta">${i.price.toLocaleString("ar-SY")} ل.س / ${cleanUnitName(i.unit)}</div>
@@ -2748,7 +2749,7 @@ ${lines}
               cleanUnitName(o.unit_label || o.unit || p.unit).toLowerCase() === effectiveUnit
             );
             if (!isOwned && !firstAvailableId) firstAvailableId = pid;
-            return `<option value="${pid}" ${isOwned ? "disabled" : ""}>${getProductSvg(p.name_ar, p.category)} ${p.name_ar} (${cleanUnitName(p.unit)})${isOwned ? " — مضاف بهذه الوحدة" : ""}</option>`;
+            return `<option value="${pid}" ${isOwned ? "disabled" : ""}>${getProductIcon(p.name_ar, p.category)} ${p.name_ar} (${cleanUnitName(p.unit)})${isOwned ? " — مضاف بهذه الوحدة" : ""}</option>`;
           }).join("")
         : "";
       sel.innerHTML = optionsHtml + `<option value="__NEW__">➕ منتج غير موجود (إرسال طلب إضافة)</option>`;
@@ -2956,7 +2957,7 @@ ${lines}
           return `<div class="merchant-offer-card">
             <div class="merchant-offer-head">
               <div style="display:flex;align-items:center;gap:8px;">
-                <div class="prod-icon" style="width:32px;height:32px;font-size:1.05rem;">${getProductSvg(pname, p ? p.category : '')}</div>
+                <div class="prod-icon" style="width:32px;height:32px;font-size:1.05rem;">${getProductIcon(pname, p ? p.category : '')}</div>
                 <div>
                   <strong>${pname}</strong> — ${Number(o.price).toLocaleString("ar-SY")} ل.س <span class="unit-tag">/ ${displayUnit}</span>
                   ${o.variant_tag ? `<span class="variant-tag">${o.variant_tag}</span>` : ""}
